@@ -13,15 +13,32 @@ class ApiDocsController(http.Controller):
         servers = []
         if base_url:
             clean_url = base_url.rstrip("/")
+            # Otomatis konversi ke HTTPS jika diakses lewat reverse proxy / domain cloud
+            try:
+                proto = (
+                    request.httprequest.headers.get("X-Forwarded-Proto")
+                    or request.httprequest.headers.get("X-Forwarded-Scheme")
+                    or ""
+                ).lower()
+            except Exception:
+                proto = ""
+            if proto == "https" or "atisicloud" in clean_url or clean_url.startswith("https://"):
+                if clean_url.startswith("http://"):
+                    clean_url = "https://" + clean_url[7:]
             if "localhost" not in clean_url and "127.0.0.1" not in clean_url:
                 servers.append({
                     "url": clean_url,
-                    "description": "LaundryFlow VPS Server",
+                    "description": "Production Server (HTTPS)" if clean_url.startswith("https") else "LaundryFlow Server",
                 })
+        if not any("laundryin.atisicloud.com" in s["url"] for s in servers):
+            servers.insert(0, {
+                "url": "https://laundryin.atisicloud.com",
+                "description": "Production Cloud (HTTPS)",
+            })
         if not any(s["url"] == default_vps_url for s in servers):
             servers.append({
                 "url": default_vps_url,
-                "description": "LaundryFlow VPS Server",
+                "description": "Direct VPS Server (HTTP)",
             })
 
         return {
@@ -1753,6 +1770,32 @@ class ApiDocsController(http.Controller):
                 }
             },
             "components": {
+                "responses": {
+                    "UnauthorizedError": {
+                        "description": "Autentikasi diperlukan. Akses tidak diizinkan.",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/ErrorResponse"},
+                                "example": {
+                                    "success": False,
+                                    "message": "Autentikasi diperlukan. Akses tidak diizinkan."
+                                }
+                            }
+                        }
+                    },
+                    "ForbiddenError": {
+                        "description": "Akses ditolak. Pengguna tidak memiliki izin untuk operasi ini.",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/ErrorResponse"},
+                                "example": {
+                                    "success": False,
+                                    "message": "Akses ditolak: Anda tidak memiliki izin untuk operasi ini."
+                                }
+                            }
+                        }
+                    }
+                },
                 "securitySchemes": {
                     "BearerAuth": {
                         "type": "http",
@@ -2033,7 +2076,7 @@ class ApiDocsController(http.Controller):
         )
 
     @http.route(
-        ["/api/docs", "/api/laundry/docs", "/docs", "/api/scalar", "/scalar"],
+        ["/api/docs", "/api/doc", "/api/laundry/docs", "/docs", "/api/scalar", "/scalar"],
         type="http",
         auth="none",
         methods=["GET"],
