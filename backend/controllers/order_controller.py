@@ -1349,7 +1349,7 @@ class OrderApiController(BaseApiController):
                 })
 
             subtotal_services = sum(line.subtotal for line in order.line_ids)
-            inv_number = order.invoice_id.name if order.invoice_id else f"INV/{order.name}"
+            inv_number = order.sudo().invoice_id.name if order.sudo().invoice_id else f"INV/{order.name}"
 
             partner_phone = getattr(order.partner_id, 'phone', None) or getattr(order.partner_id, 'mobile', None) or order.whatsapp_phone or ''
             partner_address = order.partner_id.contact_address or ''
@@ -1490,7 +1490,7 @@ class OrderApiController(BaseApiController):
             except Exception as ie:
                 _logger.warning("Auto invoice generate note: %s", str(ie))
 
-            inv_number = order.invoice_id.name if order.invoice_id else f"INV/{order.name}"
+            inv_number = order.sudo().invoice_id.name if order.sudo().invoice_id else f"INV/{order.name}"
 
             return self._json_response({
                 'success': True,
