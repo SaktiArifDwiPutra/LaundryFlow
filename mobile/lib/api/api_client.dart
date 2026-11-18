@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import '../utils/json_parse.dart';
 import 'api_exception.dart';
 
 const _networkMessage =
@@ -125,7 +126,7 @@ class ApiClient {
       );
     }
     throw ApiException(
-      (json?['message'] as String?) ?? _defaultMessage(response.statusCode),
+      jsonStringOrNull(json?['message']) ?? _defaultMessage(response.statusCode),
       statusCode: response.statusCode,
     );
   }
