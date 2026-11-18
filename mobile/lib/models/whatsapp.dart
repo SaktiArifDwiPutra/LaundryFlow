@@ -1,3 +1,5 @@
+import '../utils/json_parse.dart';
+
 class WhatsAppHistoryItem {
   const WhatsAppHistoryItem({
     required this.id,
@@ -23,15 +25,15 @@ class WhatsAppHistoryItem {
 
   factory WhatsAppHistoryItem.fromJson(Map<String, dynamic> json) {
     return WhatsAppHistoryItem(
-      id: (json['id'] as int?) ?? 0,
-      name: (json['name'] as String?) ?? '',
-      phone: (json['phone'] as String?) ?? '',
-      isDelivered: json['is_delivered'] as bool? ?? false,
-      isQueued: json['is_queued'] as bool? ?? false,
-      sentDate: json['sent_date'] as String?,
-      createDate: json['create_date'] as String?,
-      errorMsg: json['error_msg'] as String?,
-      messagePreview: json['message_preview'] as String?,
+      id: jsonInt(json['id']),
+      name: jsonString(json['name']),
+      phone: jsonString(json['phone']),
+      isDelivered: jsonBool(json['is_delivered']),
+      isQueued: jsonBool(json['is_queued']),
+      sentDate: jsonStringOrNull(json['sent_date']),
+      createDate: jsonStringOrNull(json['create_date']),
+      errorMsg: jsonStringOrNull(json['error_msg']),
+      messagePreview: jsonStringOrNull(json['message_preview']),
     );
   }
 }
@@ -59,17 +61,18 @@ class WhatsAppStatus {
 
   factory WhatsAppStatus.fromJson(Map<String, dynamic> json) {
     final historyList = (json['history'] as List<dynamic>? ?? const [])
-        .map((e) => WhatsAppHistoryItem.fromJson(e as Map<String, dynamic>))
+        .whereType<Map<String, dynamic>>()
+        .map(WhatsAppHistoryItem.fromJson)
         .toList();
 
     return WhatsAppStatus(
-      orderId: (json['order_id'] as int?) ?? 0,
-      orderNumber: (json['order_number'] as String?) ?? '',
-      status: (json['whatsapp_status'] as String?) ?? 'none',
-      phone: (json['whatsapp_phone'] as String?) ?? '',
-      isSent: json['whatsapp_sent'] as bool? ?? false,
-      lastSent: json['whatsapp_last_sent'] as String?,
-      outboxCount: (json['outbox_count'] as int?) ?? 0,
+      orderId: jsonInt(json['order_id']),
+      orderNumber: jsonString(json['order_number']),
+      status: jsonString(json['whatsapp_status'], 'none'),
+      phone: jsonString(json['whatsapp_phone']),
+      isSent: jsonBool(json['whatsapp_sent']),
+      lastSent: jsonStringOrNull(json['whatsapp_last_sent']),
+      outboxCount: jsonInt(json['outbox_count']),
       history: historyList,
     );
   }
@@ -96,13 +99,13 @@ class WhatsAppPreview {
 
   factory WhatsAppPreview.fromJson(Map<String, dynamic> json) {
     return WhatsAppPreview(
-      orderId: (json['order_id'] as int?) ?? 0,
-      orderNumber: (json['order_number'] as String?) ?? '',
-      customerName: (json['customer_name'] as String?) ?? '',
-      template: (json['template'] as String?) ?? '',
-      recipientPhone: (json['recipient_phone'] as String?) ?? '',
-      message: (json['message'] as String?) ?? '',
-      characterCount: (json['character_count'] as int?) ?? 0,
+      orderId: jsonInt(json['order_id']),
+      orderNumber: jsonString(json['order_number']),
+      customerName: jsonString(json['customer_name']),
+      template: jsonString(json['template']),
+      recipientPhone: jsonString(json['recipient_phone']),
+      message: jsonString(json['message']),
+      characterCount: jsonInt(json['character_count']),
     );
   }
 }

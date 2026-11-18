@@ -1,3 +1,5 @@
+import '../utils/json_parse.dart';
+
 /// Cara menghitung harga satu layanan (dari `pricing_type` backend).
 enum PricingType {
   weight('weight'), // per kg: field `weight`
@@ -52,21 +54,20 @@ class Service {
 
   /// Bentuk item `data` pada GET /api/laundry/products.
   factory Service.fromJson(Map<String, dynamic> json) {
-    final unit = ((json['uom'] ?? json['unit'] ?? json['uom_name']) as String?) ?? '';
-    final rawPrice = json['unit_price'] ?? json['list_price'] ?? json['price'] ?? 0;
-    final priceNum = rawPrice is num ? rawPrice : (num.tryParse(rawPrice.toString()) ?? 0);
+    final unit = jsonString(json['uom'] ?? json['unit'] ?? json['uom_name']);
     return Service(
-      id: json['id'] as int,
-      name: json['name'] as String,
+      id: jsonInt(json['id']),
+      name: jsonString(json['name'], 'Layanan'),
       unit: unit,
-      unitPrice: priceNum.round(),
-      pricingType: PricingType.resolve(json['pricing_type'] as String?, unit),
-      sku: (json['sku'] as String?) ?? '',
-      category: (json['category'] as String?) ?? '',
-      currency: (json['currency'] as String?) ?? 'IDR',
-      needsWash: json['needs_wash'] as bool? ?? true,
-      needsDry: json['needs_dry'] as bool? ?? true,
-      needsIron: json['needs_iron'] as bool? ?? true,
+      unitPrice: jsonInt(json['unit_price'] ?? json['list_price'] ?? json['price']),
+      pricingType:
+          PricingType.resolve(jsonStringOrNull(json['pricing_type']), unit),
+      sku: jsonString(json['sku']),
+      category: jsonString(json['category']),
+      currency: jsonString(json['currency'], 'IDR'),
+      needsWash: jsonBool(json['needs_wash'], true),
+      needsDry: jsonBool(json['needs_dry'], true),
+      needsIron: jsonBool(json['needs_iron'], true),
     );
   }
 }

@@ -1,3 +1,5 @@
+import '../utils/json_parse.dart';
+
 class Customer {
   const Customer({
     required this.id,
@@ -25,14 +27,14 @@ class Customer {
   }
 
   factory Customer.fromJson(Map<String, dynamic> json) {
-    final addr = (json['address'] as String?) ?? '';
+    final addr = jsonString(json['address']);
     return Customer(
-      id: json['id'] as int,
-      name: (json['name'] as String?) ?? '',
-      phone: (json['phone'] as String?) ?? '',
-      email: (json['email'] as String?) ?? '',
-      street: (json['street'] as String?) ?? '',
-      city: (json['city'] as String?) ?? '',
+      id: jsonInt(json['id']),
+      name: jsonString(json['name']),
+      phone: jsonString(json['phone']),
+      email: jsonString(json['email']),
+      street: jsonString(json['street']),
+      city: jsonString(json['city']),
       rawAddress: addr.isNotEmpty ? addr : null,
     );
   }

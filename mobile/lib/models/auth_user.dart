@@ -1,3 +1,5 @@
+import '../utils/json_parse.dart';
+
 class AuthUser {
   const AuthUser({
     required this.uid,
@@ -13,10 +15,10 @@ class AuthUser {
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     return AuthUser(
-      uid: json['uid'] as int,
-      name: json['name'] as String,
-      username: json['username'] as String,
-      sessionId: json['session_id'] as String,
+      uid: jsonInt(json['uid']),
+      name: jsonString(json['name']),
+      username: jsonString(json['username']),
+      sessionId: jsonString(json['session_id']),
     );
   }
 

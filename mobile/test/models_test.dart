@@ -6,6 +6,7 @@ import 'package:laundryflow/models/order_option.dart';
 import 'package:laundryflow/models/order_status.dart';
 import 'package:laundryflow/models/service.dart';
 import 'package:laundryflow/models/service_speed.dart';
+import 'package:laundryflow/models/whatsapp.dart';
 
 void main() {
   group('Customer Model Tests', () {
@@ -79,6 +80,46 @@ void main() {
       expect(inv.isPartial, isTrue);
       expect(inv.isUnpaid, isFalse);
       expect(inv.paymentLabel, 'Dibayar sebagian');
+    });
+
+    test('Invoice.fromJson safely handles Odoo boolean false for unset strings', () {
+      final json = {
+        'invoice_number': 'INV/LDR/2026/00669',
+        'order_id': 669,
+        'order_number': 'LDR/2026/00669',
+        'total_amount': 30000.0,
+        'amount_paid': 30000.0,
+        'amount_due': 0.0,
+        'change_amount': 0.0,
+        'payment_status': 'paid',
+        'payment_method': false,
+        'payment_date': false,
+        'payment_reference': false,
+        'state': false,
+        'currency': false,
+      };
+      final inv = Invoice.fromJson(json);
+      expect(inv.number, 'INV/LDR/2026/00669');
+      expect(inv.paymentMethod, '');
+      expect(inv.paymentDate, isNull);
+      expect(inv.paymentReference, isNull);
+      expect(inv.state, 'posted');
+      expect(inv.currency, 'IDR');
+    });
+
+    test('WhatsAppStatus.fromJson safely handles Odoo boolean false', () {
+      final json = {
+        'order_id': 669,
+        'order_number': 'LDR/2026/00669',
+        'whatsapp_status': false,
+        'whatsapp_phone': false,
+        'whatsapp_sent': false,
+        'whatsapp_last_sent': false,
+      };
+      final status = WhatsAppStatus.fromJson(json);
+      expect(status.status, 'none');
+      expect(status.phone, '');
+      expect(status.lastSent, isNull);
     });
   });
 

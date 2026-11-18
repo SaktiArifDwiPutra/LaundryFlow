@@ -1,3 +1,5 @@
+import '../utils/json_parse.dart';
+
 /// Pilihan kecepatan pengerjaan: `regular` atau `same_day`
 /// (GET /api/laundry/service-speeds).
 class ServiceSpeed {
@@ -20,13 +22,13 @@ class ServiceSpeed {
   bool get isSameDay => code == 'same_day';
 
   factory ServiceSpeed.fromJson(Map<String, dynamic> json) {
-    final code = json['code'] as String;
+    final code = jsonString(json['code'], 'regular');
     return ServiceSpeed(
       code: code,
-      name: (json['name'] as String?) ?? code,
-      available: json['available'] as bool? ?? true,
-      fee: (json['fee'] as num?)?.round() ?? 0,
-      description: (json['description'] as String?) ?? '',
+      name: jsonString(json['name'], code),
+      available: jsonBool(json['available'], true),
+      fee: jsonInt(json['fee']),
+      description: jsonString(json['description']),
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../utils/json_parse.dart';
 import 'order_option.dart';
 import 'order_status.dart';
 
@@ -14,9 +15,9 @@ class OrderCustomer {
 
   factory OrderCustomer.fromJson(Map<String, dynamic> json) {
     return OrderCustomer(
-      id: json['id'] as int,
-      name: json['name'] as String,
-      phone: (json['phone'] as String?) ?? '',
+      id: jsonInt(json['id']),
+      name: jsonString(json['name'], 'Pelanggan'),
+      phone: jsonString(json['phone']),
     );
   }
 }
@@ -41,15 +42,16 @@ class OrderLine {
   final String itemDetails;
 
   factory OrderLine.fromJson(Map<String, dynamic> json) {
-    final qtyVal = (json['quantity'] ?? json['qty'] ?? json['weight'] ?? 1.0) as num;
     return OrderLine(
-      serviceId: ((json['product_id'] ?? json['service_id'] ?? json['product_template_id']) as int?) ?? 0,
-      serviceName: ((json['product_name'] ?? json['service_name'] ?? json['name']) as String?) ?? 'Layanan',
-      qty: qtyVal.toDouble(),
-      unit: ((json['uom'] ?? json['unit']) as String?) ?? '',
-      unitPrice: ((json['price_unit'] ?? json['unit_price'] ?? 0) as num).round(),
-      subtotal: ((json['subtotal'] ?? 0) as num).round(),
-      itemDetails: (json['item_details'] as String?) ?? '',
+      serviceId: jsonInt(
+          json['product_id'] ?? json['service_id'] ?? json['product_template_id']),
+      serviceName: jsonString(
+          json['product_name'] ?? json['service_name'] ?? json['name'], 'Layanan'),
+      qty: jsonDouble(json['quantity'] ?? json['qty'] ?? json['weight'], 1.0),
+      unit: jsonString(json['uom'] ?? json['unit']),
+      unitPrice: jsonInt(json['price_unit'] ?? json['unit_price']),
+      subtotal: jsonInt(json['subtotal']),
+      itemDetails: jsonString(json['item_details']),
     );
   }
 }
@@ -68,10 +70,11 @@ class DeliveryInfo {
   factory DeliveryInfo.fromJson(Map<String, dynamic> json) {
     final courier = json['courier'];
     return DeliveryInfo(
-      address: ((json['address'] ?? json['delivery_address']) as String?) ?? '',
-      fee: ((json['fee'] ?? json['delivery_fee'] ?? 0) as num).round(),
-      courierName:
-          courier is Map<String, dynamic> ? courier['name'] as String? : null,
+      address: jsonString(json['address'] ?? json['delivery_address']),
+      fee: jsonInt(json['fee'] ?? json['delivery_fee']),
+      courierName: courier is Map<String, dynamic>
+          ? jsonStringOrNull(courier['name'])
+          : null,
     );
   }
 }
@@ -187,22 +190,26 @@ class Order {
   }
 
   factory Order.fromJson(Map<String, dynamic> json) {
-    final status = OrderStatus.fromCode((json['state'] ?? json['status']) as String?);
-    final nextCode = (json['next_status'] ?? json['next_state']) as String?;
+    final status =
+        OrderStatus.fromCode(jsonStringOrNull(json['state'] ?? json['status']));
+    final nextCode =
+        jsonStringOrNull(json['next_status'] ?? json['next_state']);
 
     final customerRaw = json['customer'];
     final customer = customerRaw is Map<String, dynamic>
         ? OrderCustomer.fromJson(customerRaw)
         : OrderCustomer(
-            id: (json['partner_id'] as int?) ?? 0,
-            name: (json['partner_name'] as String?) ?? 'Pelanggan',
-            phone: ((json['partner_phone'] ?? json['phone']) as String?) ?? '',
+            id: jsonInt(json['partner_id']),
+            name: jsonString(json['partner_name'], 'Pelanggan'),
+            phone: jsonString(json['partner_phone'] ?? json['phone']),
           );
 
     final rawStages = json['stages'] as List<dynamic>?;
     final List<OrderStatus> stages;
     if (rawStages != null && rawStages.isNotEmpty) {
-      stages = [for (final s in rawStages) OrderStatus.fromCode(s as String?)];
+      stages = [
+        for (final s in rawStages) OrderStatus.fromCode(jsonStringOrNull(s))
+      ];
     } else {
       stages = const [
         OrderStatus.received,
@@ -214,59 +221,70 @@ class Order {
       ];
     }
 
-    final dateStr = (json['order_date'] ?? json['created_at']) as String?;
+    final dateStr = jsonStringOrNull(json['order_date'] ?? json['created_at']);
     final createdAt = dateStr != null
         ? DateTime.tryParse(dateStr)?.toLocal() ?? DateTime.now()
         : DateTime.now();
 
-    final updateStr = json['updated_at'] as String?;
+    final updateStr = jsonStringOrNull(json['updated_at']);
     final updatedAt = updateStr != null
         ? DateTime.tryParse(updateStr)?.toLocal() ?? createdAt
         : createdAt;
 
-    final dueStr = json['due_at'] as String?;
+    final dueStr = jsonStringOrNull(json['due_at']);
     final dueAt = dueStr != null ? DateTime.tryParse(dueStr)?.toLocal() : null;
 
-    final isOverdue = json['is_overdue'] as bool? ??
-        (dueAt != null && DateTime.now().isAfter(dueAt) && status != OrderStatus.completed);
+    final isOverdue = json['is_overdue'] is bool
+        ? json['is_overdue'] as bool
+        : (dueAt != null &&
+            DateTime.now().isAfter(dueAt) &&
+            status != OrderStatus.completed);
+
+    final orderId = jsonInt(json['id']);
+    final deliveryMap = json['delivery'];
+    final deliveryAddr = jsonString(json['delivery_address'] ?? json['address']);
+    final deliveryFee = jsonInt(json['delivery_fee'] ?? json['fee']);
 
     return Order(
-      id: json['id'] as int,
-      number: ((json['name'] ?? json['number']) as String?) ?? 'LF-${json['id']}',
+      id: orderId,
+      number: jsonString(json['name'] ?? json['number'], 'LF-$orderId'),
       status: status,
       nextStatus: json.containsKey('next_status')
           ? (nextCode == null ? null : OrderStatus.fromCode(nextCode))
           : status.next,
       stages: stages,
-      priority: OrderPriority.fromCode((json['service_speed'] ?? json['priority']) as String?),
+      priority: OrderPriority.fromCode(
+          jsonStringOrNull(json['service_speed'] ?? json['priority'])),
       dueAt: dueAt,
       isOverdue: isOverdue,
       fulfillment: Fulfillment.fromCode(
-          (json['delivery_type'] ?? json['fulfillment']) as String?),
-      delivery: json['delivery'] != null
-          ? DeliveryInfo.fromJson(json['delivery'] as Map<String, dynamic>)
+          jsonStringOrNull(json['delivery_type'] ?? json['fulfillment'])),
+      delivery: deliveryMap is Map<String, dynamic>
+          ? DeliveryInfo.fromJson(deliveryMap)
           : ((json['delivery_type'] == 'delivery' ||
-                  ((json['delivery_fee'] ?? 0) as num) > 0 ||
-                  ((json['delivery_address'] as String?)?.trim().isNotEmpty == true))
+                  deliveryFee > 0 ||
+                  deliveryAddr.trim().isNotEmpty)
               ? DeliveryInfo(
-                  address: ((json['delivery_address'] ?? json['address']) as String?) ?? '',
-                  fee: ((json['delivery_fee'] ?? json['fee'] ?? 0) as num).round(),
+                  address: deliveryAddr,
+                  fee: deliveryFee,
                 )
               : null),
       customer: customer,
       lines: (json['lines'] as List<dynamic>? ?? const [])
-          .map((e) => OrderLine.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map(OrderLine.fromJson)
           .toList(),
-      expressFee: ((json['service_speed_fee'] ?? json['express_fee'] ?? 0) as num).round(),
-      total: ((json['total_amount'] ?? json['total'] ?? 0) as num).round(),
-      currency: (json['currency'] as String?) ?? 'IDR',
-      notes: (json['notes'] as String?) ?? '',
+      expressFee: jsonInt(json['service_speed_fee'] ?? json['express_fee']),
+      total: jsonInt(json['total_amount'] ?? json['total']),
+      currency: jsonString(json['currency'], 'IDR'),
+      notes: jsonString(json['notes']),
       createdAt: createdAt,
       updatedAt: updatedAt,
-      paymentStatus: (json['payment_status'] as String?) ?? 'unpaid',
-      paymentMethod: (json['payment_method'] as String?) ?? '',
-      amountPaid: ((json['amount_paid'] ?? 0) as num).round(),
-      amountDue: ((json['amount_due'] ?? (json['total_amount'] ?? json['total'] ?? 0)) as num).round(),
+      paymentStatus: jsonString(json['payment_status'], 'unpaid'),
+      paymentMethod: jsonString(json['payment_method']),
+      amountPaid: jsonInt(json['amount_paid']),
+      amountDue: jsonInt(
+          json['amount_due'] ?? json['total_amount'] ?? json['total']),
     );
   }
 }

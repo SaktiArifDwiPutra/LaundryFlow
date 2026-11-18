@@ -1,3 +1,5 @@
+import '../utils/json_parse.dart';
+
 class Invoice {
   const Invoice({
     required this.id,
@@ -62,22 +64,22 @@ class Invoice {
       };
 
   factory Invoice.fromJson(Map<String, dynamic> json) {
-    final status = (json['payment_status'] ?? json['payment_state']) as String?;
+    final status = jsonStringOrNull(json['payment_status'] ?? json['payment_state']);
     return Invoice(
-      id: (json['order_id'] ?? json['id'] ?? 0) as int,
-      number: (json['invoice_number'] ?? json['number'] ?? '') as String,
-      orderId: (json['order_id'] ?? json['id'] ?? 0) as int,
-      orderNumber: (json['order_number'] ?? '') as String,
-      state: (json['state'] as String?) ?? 'posted',
+      id: jsonInt(json['order_id'] ?? json['id']),
+      number: jsonString(json['invoice_number'] ?? json['number']),
+      orderId: jsonInt(json['order_id'] ?? json['id']),
+      orderNumber: jsonString(json['order_number']),
+      state: jsonString(json['state'], 'posted'),
       paymentState: status ?? 'unpaid',
-      total: ((json['total_amount'] ?? json['total'] ?? 0) as num).round(),
-      amountPaid: ((json['amount_paid'] ?? 0) as num).round(),
-      amountDue: ((json['amount_due'] ?? 0) as num).round(),
-      changeAmount: ((json['change_amount'] ?? 0) as num).round(),
-      paymentMethod: (json['payment_method'] as String?) ?? '',
-      paymentDate: json['payment_date'] as String?,
-      paymentReference: json['payment_reference'] as String?,
-      currency: (json['currency'] as String?) ?? 'IDR',
+      total: jsonInt(json['total_amount'] ?? json['total']),
+      amountPaid: jsonInt(json['amount_paid']),
+      amountDue: jsonInt(json['amount_due']),
+      changeAmount: jsonInt(json['change_amount']),
+      paymentMethod: jsonString(json['payment_method']),
+      paymentDate: jsonStringOrNull(json['payment_date']),
+      paymentReference: jsonStringOrNull(json['payment_reference']),
+      currency: jsonString(json['currency'], 'IDR'),
     );
   }
 }
