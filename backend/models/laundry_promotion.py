@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import base64
 import logging
 from dateutil.relativedelta import relativedelta
 
@@ -180,8 +181,11 @@ class LaundryPromotion(models.Model):
                 record.next_send_date = record.schedule_date
 
     def _is_customer_partner(self, partner):
-        """Pastikan partner aktif, bukan perusahaan, dan bukan internal user."""
+        """Pastikan partner aktif, bukan perusahaan, bukan partner company Odoo, dan bukan internal user."""
         if not partner or not partner.active or partner.is_company:
+            return False
+        company_partner_ids = self.env["res.company"].sudo().search([]).mapped("partner_id").ids
+        if partner.id in company_partner_ids:
             return False
         internal_users = partner.user_ids.filtered(lambda u: not u.share)
         return not bool(internal_users)
@@ -221,15 +225,30 @@ class LaundryPromotion(models.Model):
         cleaned = clean_whatsapp_text(raw_text)
         return f"<p>{cleaned.replace(chr(10), '<br/>')}</p>"
 
-    def _prepare_attachment(self):
-        """Buat ir.attachment sementara untuk gambar promosi jika tersedia."""
+    def _get_image_raw_bytes(self):
+        """Ekstrak raw bytes dari field Binary Odoo 20 (BinaryValueAttachment / base64)."""
         self.ensure_one()
         if not self.image:
+            return b""
+        if hasattr(self.image, "content") and self.image.content:
+            return bytes(self.image.content)
+        if hasattr(self.image, "to_base64"):
+            b64 = self.image.to_base64()
+            return base64.b64decode(b64) if b64 else b""
+        if isinstance(self.image, (bytes, str)):
+            return base64.b64decode(self.image)
+        return b""
+
+    def _prepare_attachment(self):
+        """Buat ir.attachment untuk gambar promosi menggunakan field raw (Odoo 20)."""
+        self.ensure_one()
+        raw_bytes = self._get_image_raw_bytes()
+        if not raw_bytes:
             return False
-        filename = self.image_filename or f"promo_{self.id}.png"
+        filename = self.image_filename or f"promo_{self.id}.jpg"
         return self.env["ir.attachment"].sudo().create({
             "name": filename,
-            "datas": self.image,
+            "raw": raw_bytes,
             "res_model": self._name,
             "res_id": self.id,
             "public": True,

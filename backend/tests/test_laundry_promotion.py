@@ -84,6 +84,7 @@ class TestLaundryPromotion(TransactionCase):
         self.assertIn(self.customer_1, targets_all)
         self.assertIn(self.customer_2, targets_all)
         self.assertNotIn(self.company_partner, targets_all)
+        self.assertNotIn(self.env.company.partner_id, targets_all)
         self.assertNotIn(self.non_customer_partner, targets_all)
         self.assertNotIn(self.internal_user.partner_id, targets_all)
 
@@ -206,3 +207,19 @@ class TestLaundryPromotion(TransactionCase):
                 "recurrence_type": "monthly",
                 "end_date": now - timedelta(days=1),
             })
+
+    def test_image_attachment_uses_raw_bytes(self):
+        """Lampiran gambar promosi tersimpan dengan raw bytes non-kosong di Odoo 20."""
+        from odoo.tools.binary import BinaryBytes
+        sample_bytes = b"\xff\xd8\xff\xe0dummy-jpeg-bytes"
+        promo = self.env["laundry.promotion"].create({
+            "name": "Promo Bergambar",
+            "message": "Halo {nama}, lihat gambar!",
+            "image": BinaryBytes(sample_bytes),
+            "image_filename": "promo.jpg",
+            "target_type": "selected_customers",
+            "partner_ids": [(6, 0, [self.customer_1.id])],
+        })
+        att = promo._prepare_attachment()
+        self.assertTrue(att)
+        self.assertEqual(bytes(att.raw), sample_bytes)
