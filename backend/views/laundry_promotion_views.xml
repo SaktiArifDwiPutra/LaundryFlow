@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_laundry_promotion_list" model="ir.ui.view">
+        <field name="name">laundry.promotion.list</field>
+        <field name="model">laundry.promotion</field>
+        <field name="arch" type="xml">
+            <list string="Promosi WhatsApp">
+                <field name="name"/>
+                <field name="promo_type"/>
+                <field name="target_type"/>
+                <field name="recurrence_type"/>
+                <field name="schedule_date"/>
+                <field name="next_send_date"/>
+                <field name="last_sent_date" optional="show"/>
+                <field name="send_count" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-warning="state == 'scheduled'"
+                       decoration-success="state == 'done'"
+                       decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_laundry_promotion_form" model="ir.ui.view">
+        <field name="name">laundry.promotion.form</field>
+        <field name="model">laundry.promotion</field>
+        <field name="arch" type="xml">
+            <form string="Promosi WhatsApp">
+                <header>
+                    <button name="action_schedule" string="Jadwalkan" type="object" class="oe_highlight"
+                            invisible="state != 'draft'"/>
+                    <button name="action_send_now" string="Kirim Sekarang" type="object"
+                            class="btn-secondary"
+                            invisible="state in ('cancelled',)"
+                            confirm="Kirim pesan promosi WhatsApp ke seluruh pelanggan target sekarang?"/>
+                    <button name="action_draft" string="Kembalikan ke Draft" type="object"
+                            invisible="state not in ('scheduled', 'cancelled', 'done')"/>
+                    <button name="action_cancel" string="Batalkan" type="object"
+                            invisible="state in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,scheduled,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Contoh: Promo Cuci Kilat Akhir Bulan"/></h1>
+                    </div>
+                    <group>
+                        <group string="Pengaturan Jadwal &amp; Perulangan">
+                            <field name="promo_type"/>
+                            <field name="schedule_date" readonly="state in ('done', 'cancelled')"/>
+                            <field name="recurrence_type" readonly="state in ('done', 'cancelled')"/>
+                            <label for="interval_number" invisible="recurrence_type != 'custom'"/>
+                            <div class="o_row" invisible="recurrence_type != 'custom'">
+                                <field name="interval_number" class="oe_inline"/>
+                                <field name="interval_unit" class="oe_inline"/>
+                            </div>
+                            <field name="end_date" invisible="recurrence_type == 'none'"
+                                   readonly="state in ('done', 'cancelled')"/>
+                            <field name="next_send_date" readonly="1"/>
+                            <field name="last_sent_date"/>
+                            <field name="send_count"/>
+                        </group>
+                        <group string="Target Pelanggan">
+                            <field name="target_type" readonly="state in ('done', 'cancelled')"/>
+                            <field name="partner_ids" widget="many2many_tags"
+                                   invisible="target_type != 'selected_customers'"
+                                   readonly="state in ('done', 'cancelled')"/>
+                            <field name="recipient_preview_count"/>
+                            <field name="total_sent_count"/>
+                            <field name="total_failed_count"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Konten Pesan WhatsApp">
+                            <group>
+                                <field name="message" placeholder="Halo {nama}, nikmati diskon 20% cuci komplit minggu ini!"/>
+                                <field name="image" filename="image_filename" widget="image" class="oe_avatar"/>
+                                <field name="image_filename" invisible="1"/>
+                            </group>
+                        </page>
+                        <page string="Riwayat Pengiriman">
+                            <field name="log_ids">
+                                <list string="Log Pengiriman">
+                                    <field name="sent_date"/>
+                                    <field name="partner_id"/>
+                                    <field name="phone"/>
+                                    <field name="status" widget="badge"
+                                           decoration-info="status == 'queued'"
+                                           decoration-success="status == 'delivered'"
+                                           decoration-danger="status == 'failed'"/>
+                                    <field name="outbox_id"/>
+                                    <field name="error_message"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_laundry_promotion_search" model="ir.ui.view">
+        <field name="name">laundry.promotion.search</field>
+        <field name="model">laundry.promotion</field>
+        <field name="arch" type="xml">
+            <search string="Cari Promosi WhatsApp">
+                <field name="name"/>
+                <field name="message"/>
+                <filter string="Terjadwal" name="scheduled" domain="[('state', '=', 'scheduled')]"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Selesai" name="done" domain="[('state', '=', 'done')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_laundry_promotion" model="ir.actions.act_window">
+        <field name="name">Promosi WhatsApp</field>
+        <field name="res_model">laundry.promotion</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_laundry_promotions"
+              name="Promosi WhatsApp"
+              parent="menu_laundry_root"
+              action="action_laundry_promotion"
+              sequence="30"/>
+</odoo>

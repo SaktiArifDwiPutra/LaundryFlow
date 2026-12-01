@@ -1,3 +1,5 @@
 id,name,model_id,group_id/id,operation,domain
 access_laundry_order_user,laundry.order user,laundry.order,base.group_user,crud,
 access_laundry_order_line_user,laundry.order.line user,laundry.order.line,base.group_user,crud,
+access_laundry_promotion_user,laundry.promotion user,laundry.promotion,base.group_user,crud,
+access_laundry_promotion_log_user,laundry.promotion.log user,laundry.promotion.log,base.group_user,crud,
