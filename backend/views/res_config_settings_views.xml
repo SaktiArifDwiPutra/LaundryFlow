@@ -26,6 +26,37 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="Laporan Pemasukan Owner (Email &amp; WhatsApp)" name="owner_income_report_settings">
+                        <setting id="laundry_income_report_setting" string="Jadwal Laporan Otomatis" help="Kirim ringkasan pemasukan laundry harian atau mingguan ke owner melalui Email dan WhatsApp.">
+                            <field name="laundry_income_report_enabled"/>
+                            <div class="mt8">
+                                <label for="laundry_income_report_frequency" string="Periode: "/>
+                                <field name="laundry_income_report_frequency" class="oe_inline"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="laundry_income_report_send_email" class="oe_inline"/>
+                                <label for="laundry_income_report_send_email" string="Kirim via Email"/>
+                            </div>
+                            <div class="mt4" invisible="not laundry_income_report_send_email">
+                                <label for="laundry_owner_email" string="Email Owner: "/>
+                                <field name="laundry_owner_email" placeholder="owner@laundry.com" class="oe_inline"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="laundry_income_report_send_whatsapp" class="oe_inline"/>
+                                <label for="laundry_income_report_send_whatsapp" string="Kirim via WhatsApp"/>
+                            </div>
+                            <div class="mt4" invisible="not laundry_income_report_send_whatsapp">
+                                <label for="laundry_owner_whatsapp" string="WhatsApp Owner: "/>
+                                <field name="laundry_owner_whatsapp" placeholder="0813xxxxxxxx" class="oe_inline"/>
+                            </div>
+                            <div class="mt16">
+                                <button name="action_send_owner_income_report_now"
+                                        string="Kirim Laporan Sekarang"
+                                        type="object"
+                                        class="btn-primary"/>
+                            </div>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

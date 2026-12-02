@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_laundry_income_report_list" model="ir.ui.view">
+        <field name="name">laundry.income.report.list</field>
+        <field name="model">laundry.income.report</field>
+        <field name="arch" type="xml">
+            <list string="Laporan Pemasukan Owner">
+                <field name="name"/>
+                <field name="report_type"/>
+                <field name="period_start"/>
+                <field name="period_end"/>
+                <field name="total_orders"/>
+                <field name="total_revenue"/>
+                <field name="total_paid_amount"/>
+                <field name="email_status" widget="badge"
+                       decoration-muted="email_status == 'not_sent'"
+                       decoration-success="email_status == 'sent'"
+                       decoration-danger="email_status == 'failed'"/>
+                <field name="whatsapp_status" widget="badge"
+                       decoration-muted="whatsapp_status == 'not_sent'"
+                       decoration-info="whatsapp_status == 'queued'"
+                       decoration-success="whatsapp_status == 'delivered'"
+                       decoration-danger="whatsapp_status == 'failed'"/>
+                <field name="sent_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_laundry_income_report_form" model="ir.ui.view">
+        <field name="name">laundry.income.report.form</field>
+        <field name="model">laundry.income.report</field>
+        <field name="arch" type="xml">
+            <form string="Laporan Pemasukan Owner">
+                <header>
+                    <button name="action_compute_summary" string="Hitung Ulang" type="object" class="btn-secondary"/>
+                    <button name="action_send_report" string="Kirim ke Owner Sekarang" type="object" class="oe_highlight"
+                            confirm="Hitung ulang dan kirim laporan pemasukan ini ke owner sekarang?"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Periode Laporan">
+                            <field name="report_type"/>
+                            <field name="period_start"/>
+                            <field name="period_end"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Tujuan &amp; Status Pengiriman">
+                            <field name="send_via_email"/>
+                            <field name="recipient_email" invisible="not send_via_email"/>
+                            <field name="email_status" invisible="not send_via_email"/>
+                            <field name="send_via_whatsapp"/>
+                            <field name="recipient_whatsapp" invisible="not send_via_whatsapp"/>
+                            <field name="whatsapp_status" invisible="not send_via_whatsapp"/>
+                            <field name="whatsapp_outbox_id" invisible="not whatsapp_outbox_id"/>
+                            <field name="sent_date"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Ringkasan Omzet &amp; Order">
+                            <field name="total_orders"/>
+                            <field name="cancelled_orders"/>
+                            <field name="total_revenue"/>
+                            <field name="total_paid_amount"/>
+                            <field name="total_unpaid_amount"/>
+                        </group>
+                        <group string="Rincian Pembayaran">
+                            <field name="paid_orders_count"/>
+                            <field name="unpaid_orders_count"/>
+                            <field name="cash_amount"/>
+                            <field name="qris_amount"/>
+                            <field name="transfer_amount"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Preview Pesan WhatsApp">
+                            <field name="summary_text" readonly="1"/>
+                        </page>
+                        <page string="Catatan / Error" invisible="not error_message">
+                            <field name="error_message" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_laundry_income_report_search" model="ir.ui.view">
+        <field name="name">laundry.income.report.search</field>
+        <field name="model">laundry.income.report</field>
+        <field name="arch" type="xml">
+            <search string="Cari Laporan Pemasukan">
+                <field name="name"/>
+                <field name="recipient_email"/>
+                <field name="recipient_whatsapp"/>
+                <filter string="Harian" name="daily" domain="[('report_type', '=', 'daily')]"/>
+                <filter string="Mingguan" name="weekly" domain="[('report_type', '=', 'weekly')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_laundry_income_report" model="ir.actions.act_window">
+        <field name="name">Laporan Pemasukan</field>
+        <field name="res_model">laundry.income.report</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_laundry_income_reports"
+              name="Laporan Pemasukan"
+              parent="menu_laundry_root"
+              action="action_laundry_income_report"
+              sequence="40"/>
+</odoo>
