@@ -3,6 +3,7 @@
     <record id="view_laundry_order_list" model="ir.ui.view">
         <field name="name">laundry.order.list</field>
         <field name="model">laundry.order</field>
+        <field name="priority" eval="1"/>
         <field name="arch" type="xml">
             <list string="Pesanan Laundry">
                 <field name="name"/>
@@ -27,6 +28,7 @@
     <record id="view_laundry_order_form" model="ir.ui.view">
         <field name="name">laundry.order.form</field>
         <field name="model">laundry.order</field>
+        <field name="priority" eval="1"/>
         <field name="arch" type="xml">
             <form string="Pesanan Laundry">
                 <header>
@@ -153,6 +155,9 @@
         <field name="name">Pesanan Laundry</field>
         <field name="res_model">laundry.order</field>
         <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_laundry_order_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_laundry_order_form')})]"/>
     </record>
 
     <menuitem id="menu_laundry_root"
