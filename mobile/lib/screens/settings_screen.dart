@@ -319,25 +319,25 @@ class SettingsScreen extends StatelessWidget {
                             fontSize: 14,
                           ),
                         ),
-                        subtitle: Text(baseUrl, style: textTheme.bodySmall),
+                        subtitle: Text(
+                          '$baseUrl ($dbName)',
+                          style: textTheme.bodySmall,
+                        ),
                         trailing: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 3.5,
                           ),
                           decoration: BoxDecoration(
-                            color: useMock
-                                ? AppColors.warmOrangeLight
-                                : AppColors.tealLight,
+                            color: AppColors.tealLight,
                             borderRadius: BorderRadius.circular(7),
                           ),
-                          child: Text(
-                            useMock ? 'MOCK' : 'LIVE API',
+                          child: const Text(
+                            'LIVE API',
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
-                              color:
-                                  useMock ? AppColors.warmOrange : AppColors.teal,
+                              color: AppColors.teal,
                             ),
                           ),
                         ),

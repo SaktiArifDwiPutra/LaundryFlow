@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../config.dart';
@@ -310,15 +309,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
 
-                        if (kDebugMode && useMock) ...[
-                          const SizedBox(height: 16),
-                          Text(
-                            'Demo Offline: staf / staf123',
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodySmall,
-                          ),
-                        ],
-
                         const SizedBox(height: 24),
                         Center(
                           child: Container(
@@ -341,14 +331,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: AppColors.teal,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'Odoo 20 • $baseUrl',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark
-                                        ? AppColors.darkTextSecondary
-                                        : AppColors.lightTextSecondary,
+                                Flexible(
+                                  child: Text(
+                                    'Odoo 20 • $baseUrl',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.lightTextSecondary,
+                                    ),
                                   ),
                                 ),
                               ],
