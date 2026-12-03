@@ -14,4 +14,5 @@ from . import test_wa_templates
 from . import test_order_whatsapp_api
 from . import test_laundry_promotion
 from . import test_laundry_income_report
+from . import test_order_journal_items
 

@@ -13,6 +13,11 @@
                 <field name="delivery_type" optional="show"/>
                 <field name="weight"/>
                 <field name="total_amount"/>
+                <field name="payment_status" optional="show" widget="badge"
+                       decoration-danger="payment_status == 'unpaid'"
+                       decoration-warning="payment_status == 'partial'"
+                       decoration-success="payment_status == 'paid'"/>
+                <field name="invoice_id" optional="show" groups="account.group_account_readonly,account.group_account_invoice"/>
                 <field name="user_id" widget="many2one_avatar_user"/>
                 <field name="state"/>
             </list>
@@ -37,12 +42,35 @@
                             invisible="state != 'ready' or delivery_type != 'delivery'"/>
                     <button name="action_complete" string="Selesai" type="object" class="oe_highlight"
                             invisible="(delivery_type == 'delivery' and state != 'out_for_delivery') or (delivery_type == 'pickup' and state != 'ready')"/>
+                    <button name="action_create_invoice_ui" string="Create Invoice" type="object" class="btn-primary"
+                            groups="account.group_account_invoice,account.group_account_readonly"
+                            invisible="invoice_id or state == 'cancelled'"/>
+                    <button name="action_register_invoice_payment_ui" string="Register Payment" type="object" class="btn-secondary"
+                            groups="account.group_account_invoice"
+                            invisible="not invoice_id or invoice_payment_state in ('paid', 'in_payment') or state == 'cancelled'"/>
                     <button name="action_cancel" string="Batalkan" type="object"
                             invisible="state in ('completed', 'cancelled')"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="received,washing,drying,ironing,ready,completed"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box"
+                         groups="account.group_account_readonly,account.group_account_invoice">
+                        <button name="action_view_invoice"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="edit_square"
+                                invisible="invoice_count == 0">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                        <button name="action_view_journal_items"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="payments"
+                                invisible="journal_item_count == 0">
+                            <field name="journal_item_count" widget="statinfo" string="Journal Items"/>
+                        </button>
+                    </div>
                     <div class="oe_title">
                         <label for="name"/>
                         <h1><field name="name"/></h1>
@@ -60,7 +88,12 @@
                             <field name="total_amount"/>
                             <field name="weight"/>
                             <field name="currency_id" invisible="1"/>
-                            <field name="invoice_id"/>
+                            <field name="invoice_payment_state" invisible="1"/>
+                            <field name="payment_status"/>
+                            <field name="payment_method" invisible="payment_status == 'unpaid'"/>
+                            <field name="amount_paid" invisible="payment_status == 'unpaid'"/>
+                            <field name="amount_due" invisible="payment_status == 'paid'"/>
+                            <field name="invoice_id" groups="account.group_account_readonly,account.group_account_invoice"/>
                         </group>
                     </group>
                     <notebook>
@@ -79,6 +112,22 @@
                                     <field name="price_unit"/>
                                     <field name="subtotal"/>
                                     <field name="currency_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Journal Items" name="journal_items_tab"
+                              groups="account.group_account_readonly,account.group_account_invoice">
+                            <field name="journal_item_ids" readonly="1">
+                                <list string="Journal Items">
+                                    <field name="date"/>
+                                    <field name="move_id" string="Journal Entry"/>
+                                    <field name="journal_id" optional="show"/>
+                                    <field name="account_id"/>
+                                    <field name="partner_id" optional="show"/>
+                                    <field name="name" string="Label"/>
+                                    <field name="debit" sum="Total Debit"/>
+                                    <field name="credit" sum="Total Credit"/>
+                                    <field name="company_currency_id" column_invisible="True"/>
                                 </list>
                             </field>
                         </page>

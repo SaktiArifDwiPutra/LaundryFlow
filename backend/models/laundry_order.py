@@ -1,5 +1,8 @@
+import logging
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
+
+_logger = logging.getLogger(__name__)
 
 
 class LaundryOrder(models.Model):
@@ -144,6 +147,23 @@ class LaundryOrder(models.Model):
         string="Invoice",
         readonly=True,
         copy=False,
+    )
+    invoice_count = fields.Integer(
+        string="Invoices",
+        compute="_compute_accounting_entries",
+    )
+    invoice_payment_state = fields.Char(
+        string="Status Pembayaran Invoice",
+        compute="_compute_accounting_entries",
+    )
+    journal_item_ids = fields.Many2many(
+        "account.move.line",
+        string="Journal Items",
+        compute="_compute_accounting_entries",
+    )
+    journal_item_count = fields.Integer(
+        string="Journal Items Count",
+        compute="_compute_accounting_entries",
     )
 
     # -------------------------------------------------------------------------
@@ -569,6 +589,17 @@ class LaundryOrder(models.Model):
             update_vals["notes"] = f"{current_notes}\n{pay_note}".strip() if current_notes else pay_note
 
         self.write(update_vals)
+
+        # Sinkronisasi otomatis ke Invoice & Journal Entry pembayaran (ala Sales Order -> Invoice)
+        try:
+            self._sync_payment_to_invoice(
+                payment_method=method,
+                pay_amount=pay_amount,
+                payment_reference=payment_reference,
+            )
+        except Exception as exc:
+            _logger.warning("Sinkronisasi jurnal pembayaran otomatis dilewati untuk %s: %s", self.name, exc)
+
         return {
             "order_id": self.id,
             "order_number": self.name,
@@ -672,6 +703,132 @@ class LaundryOrder(models.Model):
             invoice.sudo().action_post()
         self.sudo().write({"invoice_id": invoice.id})
         return invoice
+
+    @api.depends("invoice_id")
+    def _compute_accounting_entries(self):
+        """Hitung jumlah invoice serta kumpulkan seluruh Journal Items (invoice & pembayaran) seperti referensi SO."""
+        MoveLine = self.env["account.move.line"].sudo()
+        for order in self:
+            inv = order.sudo().invoice_id
+            if not inv:
+                order.invoice_count = 0
+                order.invoice_payment_state = False
+                order.journal_item_ids = MoveLine
+                order.journal_item_count = 0
+                continue
+
+            moves = inv
+            # Ambil juga jurnal pembayaran (account.payment / account.move) yang terekonisiliasi dengan invoice ini
+            reconciled_partials = inv.line_ids.mapped("matched_debit_ids") | inv.line_ids.mapped("matched_credit_ids")
+            if reconciled_partials:
+                moves |= reconciled_partials.mapped("debit_move_id.move_id")
+                moves |= reconciled_partials.mapped("credit_move_id.move_id")
+
+            j_items = moves.mapped("line_ids").filtered(
+                lambda l: l.display_type not in ("line_section", "line_note")
+            ).sorted(key=lambda l: (l.date or fields.Date.today(), l.move_id.id, l.id))
+
+            order.invoice_count = 1
+            order.invoice_payment_state = inv.payment_state or False
+            order.journal_item_ids = j_items
+            order.journal_item_count = len(j_items)
+
+    def _sync_payment_to_invoice(self, payment_method, pay_amount, payment_reference=None):
+        """Buat invoice (jika belum ada) dan daftarkan jurnal pembayaran (account.payment.register)."""
+        self.ensure_one()
+        invoice = self.action_generate_invoice()
+        if not invoice or invoice.state != "posted" or invoice.amount_residual <= 0 or pay_amount <= 0:
+            return False
+
+        journal_type = "cash" if payment_method == "cash" else "bank"
+        Journal = self.env["account.journal"].sudo()
+        journal = Journal.search([("type", "=", journal_type), ("company_id", "=", invoice.company_id.id)], limit=1)
+        if not journal:
+            journal = Journal.search([("type", "in", ("cash", "bank")), ("company_id", "=", invoice.company_id.id)], limit=1)
+        if not journal:
+            return False
+
+        register_amount = min(float(pay_amount), float(invoice.amount_residual))
+        if register_amount <= 0:
+            return False
+
+        pmt_wizard = (
+            self.env["account.payment.register"]
+            .sudo()
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create({
+                "journal_id": journal.id,
+                "amount": register_amount,
+                "payment_date": fields.Date.context_today(self),
+                "communication": payment_reference or f"Pembayaran {self.name}",
+            })
+        )
+        return pmt_wizard._create_payments()
+
+    def action_create_invoice_ui(self):
+        """Tombol Create Invoice di form Pesanan Laundry (mengikuti pola Sales Order)."""
+        self.ensure_one()
+        if self.state == "cancelled":
+            raise UserError(_("Pesanan yang dibatalkan tidak dapat dibuatkan invoice."))
+        invoice = self.action_generate_invoice()
+        if self.payment_status in ("paid", "partial") and self.amount_paid > 0 and invoice.amount_residual > 0:
+            try:
+                self._sync_payment_to_invoice(
+                    payment_method=self.payment_method or "cash",
+                    pay_amount=self.amount_paid,
+                    payment_reference=self.payment_reference,
+                )
+            except Exception as exc:
+                _logger.warning("Sinkronisasi pembayaran saat Create Invoice dilewati: %s", exc)
+        return True
+
+    def action_register_invoice_payment_ui(self):
+        """Buka wizard Register Payment standar Odoo untuk melunasi invoice pesanan."""
+        self.ensure_one()
+        invoice = self.invoice_id or self.action_generate_invoice()
+        if invoice.state != "posted":
+            invoice.sudo().action_post()
+        return {
+            "name": _("Register Payment"),
+            "res_model": "account.payment.register",
+            "view_mode": "form",
+            "views": [[False, "form"]],
+            "context": {
+                "active_model": "account.move",
+                "active_ids": invoice.ids,
+                "default_communication": f"Pembayaran {self.name}",
+            },
+            "target": "new",
+            "type": "ir.actions.act_window",
+        }
+
+    def action_view_invoice(self):
+        """Smart button untuk membuka Invoice terkait (mengikuti pola action_view_invoice di sale.order)."""
+        self.ensure_one()
+        if not self.invoice_id:
+            return False
+        form_view = self.env.ref("account.view_move_form", raise_if_not_found=False)
+        return {
+            "name": _("Invoice"),
+            "type": "ir.actions.act_window",
+            "res_model": "account.move",
+            "view_mode": "form",
+            "views": [(form_view.id if form_view else False, "form")],
+            "res_id": self.invoice_id.id,
+            "context": {"default_move_type": "out_invoice"},
+        }
+
+    def action_view_journal_items(self):
+        """Smart button untuk membuka daftar Journal Items terkait pesanan ini."""
+        self.ensure_one()
+        return {
+            "name": _("Journal Items - %s") % self.name,
+            "type": "ir.actions.act_window",
+            "res_model": "account.move.line",
+            "view_mode": "list,form",
+            "domain": [("id", "in", self.journal_item_ids.ids)],
+            "context": {"create": False},
+        }
 
     @api.constrains("weight", "price_per_kg")
     def _check_amounts(self):
