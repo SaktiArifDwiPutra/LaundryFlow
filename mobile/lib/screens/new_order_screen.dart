@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
@@ -10,6 +10,7 @@ import '../repositories/order_repository.dart';
 import '../repositories/repositories.dart';
 import '../theme/app_colors.dart';
 import '../utils/format.dart';
+import '../utils/responsive.dart';
 import '../widgets/fulfillment_fields.dart';
 import 'customer_list_screen.dart';
 
@@ -1174,8 +1175,9 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
             children: [
               // Scrollable Cashier Form Content
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                child: ResponsiveCenter(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
                   children: [
                     // Step 1: Customer Selection
                     _buildSectionTitle(
@@ -1349,6 +1351,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                       ),
                     ],
                   ],
+                  ),
                 ),
               ),
 
@@ -1444,8 +1447,10 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 formatRupiah(totalBill),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 21,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                   color: isDark
                                       ? Colors.white
@@ -1476,7 +1481,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                               backgroundColor: Colors.transparent,
                               shadowColor: Colors.transparent,
                               foregroundColor: Colors.white,
-                              minimumSize: const Size(176, 52),
+                              minimumSize: const Size(148, 48),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),

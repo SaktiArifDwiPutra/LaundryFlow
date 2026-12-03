@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../utils/responsive.dart';
 import 'customer_list_screen.dart';
 import 'dashboard_screen.dart';
 import 'new_order_screen.dart';
@@ -64,60 +65,136 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  static const _destinations = [
+    NavigationDestination(
+      icon: Icon(Icons.dashboard_outlined),
+      selectedIcon: Icon(Icons.dashboard_rounded),
+      label: 'Beranda',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.local_laundry_service_outlined),
+      selectedIcon: Icon(Icons.local_laundry_service_rounded),
+      label: 'Antrean',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.receipt_long_outlined),
+      selectedIcon: Icon(Icons.receipt_long_rounded),
+      label: 'Pesanan',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.people_outline_rounded),
+      selectedIcon: Icon(Icons.people_rounded),
+      label: 'Pelanggan',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.tune_rounded),
+      selectedIcon: Icon(Icons.settings_rounded),
+      label: 'Setelan',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      body: _buildBody(),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-              width: 1.2,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= ResponsiveBreakpoints.medium;
+        final isCompact = constraints.maxWidth < ResponsiveBreakpoints.compact;
+
+        if (isWide) {
+          return Scaffold(
+            body: Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: _index,
+                  onDestinationSelected: _switchToTab,
+                  extended: constraints.maxWidth >= 900,
+                  labelType: constraints.maxWidth >= 900
+                      ? NavigationRailLabelType.none
+                      : NavigationRailLabelType.all,
+                  backgroundColor:
+                      isDark ? AppColors.darkSurface : Colors.white,
+                  destinations: const [
+                    NavigationRailDestination(
+                      icon: Icon(Icons.dashboard_outlined),
+                      selectedIcon: Icon(Icons.dashboard_rounded),
+                      label: Text('Beranda'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.local_laundry_service_outlined),
+                      selectedIcon: Icon(Icons.local_laundry_service_rounded),
+                      label: Text('Antrean'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.receipt_long_outlined),
+                      selectedIcon: Icon(Icons.receipt_long_rounded),
+                      label: Text('Pesanan'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.people_outline_rounded),
+                      selectedIcon: Icon(Icons.people_rounded),
+                      label: Text('Pelanggan'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.tune_rounded),
+                      selectedIcon: Icon(Icons.settings_rounded),
+                      label: Text('Setelan'),
+                    ),
+                  ],
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                ),
+                Expanded(child: _buildBody()),
+              ],
+            ),
+          );
+        }
+
+        return Scaffold(
+          body: _buildBody(),
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                  width: 1.2,
+                ),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: isDark
+                      ? const Color(0x44000000)
+                      : const Color(0x0D1E40AF),
+                  blurRadius: 16,
+                  offset: const Offset(0, -4),
+                ),
+              ],
+            ),
+            child: NavigationBarTheme(
+              data: NavigationBarThemeData(
+                height: isCompact ? 62 : 68,
+                labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                  final selected = states.contains(WidgetState.selected);
+                  return TextStyle(
+                    fontSize: isCompact ? 10 : 11.5,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    overflow: TextOverflow.ellipsis,
+                  );
+                }),
+              ),
+              child: NavigationBar(
+                selectedIndex: _index,
+                onDestinationSelected: _switchToTab,
+                destinations: _destinations,
+              ),
             ),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark ? const Color(0x44000000) : const Color(0x0D1E40AF),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _switchToTab,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard_rounded),
-              label: 'Beranda',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.local_laundry_service_outlined),
-              selectedIcon: Icon(Icons.local_laundry_service_rounded),
-              label: 'Antrean',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long_rounded),
-              label: 'Pesanan',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.people_outline_rounded),
-              selectedIcon: Icon(Icons.people_rounded),
-              label: 'Pelanggan',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.tune_rounded),
-              selectedIcon: Icon(Icons.settings_rounded),
-              label: 'Setelan',
-            ),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

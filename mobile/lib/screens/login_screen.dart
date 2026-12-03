@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import '../repositories/auth_repository.dart';
@@ -170,11 +170,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     ),
                                     const SizedBox(width: 10),
-                                    Text(
-                                      'Autentikasi Kasir',
-                                      style: textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 16,
+                                    Expanded(
+                                      child: Text(
+                                        'Autentikasi Kasir',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.titleMedium?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 16,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -287,12 +291,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                         : const Row(
                                             mainAxisAlignment:
                                                 MainAxisAlignment.center,
+                                            mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Text(
-                                                'Buka Sesi Kasir',
-                                                style: TextStyle(
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.w800,
+                                              Flexible(
+                                                child: Text(
+                                                  'Buka Sesi Kasir',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
                                                 ),
                                               ),
                                               SizedBox(width: 8),

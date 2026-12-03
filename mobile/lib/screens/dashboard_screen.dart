@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/order.dart';
 import '../models/order_option.dart';
@@ -8,6 +8,7 @@ import '../repositories/repositories.dart';
 import '../session.dart';
 import '../theme/app_colors.dart';
 import '../utils/format.dart';
+import '../utils/responsive.dart';
 import '../widgets/order_tile.dart';
 import 'new_order_screen.dart';
 import 'order_detail_screen.dart';
@@ -224,12 +225,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 color: Color(0xFFBFDBFE),
                               ),
                               const SizedBox(width: 5),
-                              Text(
-                                formatDateIndonesian(now),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFFDBEAFE),
+                              Flexible(
+                                child: Text(
+                                  formatDateIndonesian(now),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFFDBEAFE),
+                                  ),
                                 ),
                               ),
                             ],
@@ -425,8 +430,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     _reload();
                     await _future;
                   },
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
+                  child: ResponsiveCenter(
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
                         child: Padding(
@@ -727,23 +733,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                                     MainAxisAlignment
                                                         .spaceBetween,
                                                 children: [
-                                                  Text(
-                                                    'Kas Masuk: ${formatRupiah(periodPaidRevenue)}',
-                                                    style: const TextStyle(
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color: AppColors.teal,
+                                                  Flexible(
+                                                    child: Text(
+                                                      'Kas Masuk: ${formatRupiah(periodPaidRevenue)}',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: AppColors.teal,
+                                                      ),
                                                     ),
                                                   ),
-                                                  Text(
-                                                    'Piutang: ${formatRupiah(periodUnpaidRevenue)}',
-                                                    style: const TextStyle(
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color:
-                                                          AppColors.warmOrange,
+                                                  const SizedBox(width: 8),
+                                                  Flexible(
+                                                    child: Text(
+                                                      'Piutang: ${formatRupiah(periodUnpaidRevenue)}',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      textAlign: TextAlign.end,
+                                                      style: const TextStyle(
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color:
+                                                            AppColors.warmOrange,
+                                                      ),
                                                     ),
                                                   ),
                                                 ],
@@ -788,37 +806,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                           mainAxisAlignment:
                                               MainAxisAlignment.spaceBetween,
                                           children: [
-                                            Row(
-                                              children: [
-                                                Container(
-                                                  width: 32,
-                                                  height: 32,
-                                                  decoration: BoxDecoration(
-                                                    color: AppColors.teal
-                                                        .withValues(
-                                                            alpha: 0.14),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            9),
+                                            Expanded(
+                                              child: Row(
+                                                children: [
+                                                  Container(
+                                                    width: 32,
+                                                    height: 32,
+                                                    decoration: BoxDecoration(
+                                                      color: AppColors.teal
+                                                          .withValues(
+                                                              alpha: 0.14),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              9),
+                                                    ),
+                                                    child: const Icon(
+                                                      Icons.pie_chart_rounded,
+                                                      color: AppColors.teal,
+                                                      size: 18,
+                                                    ),
                                                   ),
-                                                  child: const Icon(
-                                                    Icons.pie_chart_rounded,
-                                                    color: AppColors.teal,
-                                                    size: 18,
+                                                  const SizedBox(width: 10),
+                                                  const Expanded(
+                                                    child: Text(
+                                                      'Distribusi Layanan & Mode',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontSize: 14,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        letterSpacing: -0.2,
+                                                      ),
+                                                    ),
                                                   ),
-                                                ),
-                                                const SizedBox(width: 10),
-                                                const Text(
-                                                  'Distribusi Layanan & Mode',
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w800,
-                                                    letterSpacing: -0.2,
-                                                  ),
-                                                ),
-                                              ],
+                                                ],
+                                              ),
                                             ),
-                                            if (totalVolumeAll > 0)
+                                            if (totalVolumeAll > 0) ...[
+                                              const SizedBox(width: 8),
                                               Text(
                                                 'Total: ${totalVolumeAll.toStringAsFixed(1)} Qty',
                                                 style: const TextStyle(
@@ -827,6 +854,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                                   color: AppColors.teal,
                                                 ),
                                               ),
+                                            ],
                                           ],
                                         ),
                                         const SizedBox(height: 12),
@@ -991,28 +1019,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Row(
-                                          children: [
-                                            Container(
-                                              width: 4,
-                                              height: 15,
-                                              decoration: BoxDecoration(
-                                                color: AppColors.teal,
-                                                borderRadius:
-                                                    BorderRadius.circular(2),
+                                        Expanded(
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                width: 4,
+                                                height: 15,
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.teal,
+                                                  borderRadius:
+                                                      BorderRadius.circular(2),
+                                                ),
                                               ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            const Text(
-                                              'Riwayat Transaksi',
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: -0.2,
+                                              const SizedBox(width: 8),
+                                              const Flexible(
+                                                child: Text(
+                                                  'Riwayat Transaksi',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: -0.2,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
+                                        const SizedBox(width: 8),
                                         Container(
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 8, vertical: 3),
@@ -1121,6 +1157,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                     ],
+                  ),
                   ),
                 );
               },
@@ -1272,17 +1309,21 @@ class _PeriodPillButton extends StatelessWidget {
                   ]
                 : null,
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-              color: selected
-                  ? Colors.white
-                  : (isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected
+                    ? Colors.white
+                    : (isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary),
+              ),
             ),
           ),
         ),

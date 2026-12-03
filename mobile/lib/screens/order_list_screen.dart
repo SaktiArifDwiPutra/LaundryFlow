@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/order.dart';
 import '../models/order_status.dart';
@@ -6,6 +6,7 @@ import '../repositories/order_repository.dart';
 import '../repositories/repositories.dart';
 import '../theme/app_colors.dart';
 import '../utils/format.dart';
+import '../utils/responsive.dart';
 import '../widgets/order_tile.dart';
 import 'new_order_screen.dart';
 import 'order_detail_screen.dart';
@@ -537,13 +538,15 @@ class _OrderListScreenState extends State<OrderListScreen> {
                           _reload();
                           await _future;
                         },
-                        child: ListView.builder(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.only(top: 4, bottom: 88),
-                          itemCount: orders.length,
-                          itemBuilder: (context, index) => OrderTile(
-                            order: orders[index],
-                            onTap: () => _openDetail(orders[index]),
+                        child: ResponsiveCenter(
+                          child: ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.only(top: 4, bottom: 88),
+                            itemCount: orders.length,
+                            itemBuilder: (context, index) => OrderTile(
+                              order: orders[index],
+                              onTap: () => _openDetail(orders[index]),
+                            ),
                           ),
                         ),
                       ),
@@ -597,33 +600,33 @@ class _SortPillButton extends StatelessWidget {
                   ]
                 : null,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 14,
-                  color: selected
-                      ? AppColors.primaryDark
-                      : const Color(0xFFDBEAFE),
-                ),
-                const SizedBox(width: 5),
-              ],
-              Flexible(
-                child: Text(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 14,
+                    color: selected
+                        ? AppColors.primaryDark
+                        : const Color(0xFFDBEAFE),
+                  ),
+                  const SizedBox(width: 5),
+                ],
+                Text(
                   label,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: selected ? AppColors.primaryDark : Colors.white,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

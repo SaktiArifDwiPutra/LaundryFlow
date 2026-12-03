@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/order.dart';
 import '../models/order_status.dart';
 import '../repositories/order_repository.dart';
 import '../repositories/repositories.dart';
 import '../theme/app_colors.dart';
+import '../utils/responsive.dart';
 import '../widgets/order_tile.dart';
 import 'new_order_screen.dart';
 import 'order_detail_screen.dart';
@@ -344,8 +345,9 @@ class _QueueScreenState extends State<QueueScreen> {
                     _reload();
                     await _future;
                   },
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
+                  child: ResponsiveCenter(
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
                         child: Padding(
@@ -545,33 +547,39 @@ class _QueueScreenState extends State<QueueScreen> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Row(
-                                      children: [
-                                        Container(
-                                          width: 4,
-                                          height: 14,
-                                          decoration: BoxDecoration(
-                                            color: AppColors.primaryBright,
-                                            borderRadius:
-                                                BorderRadius.circular(2),
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 4,
+                                            height: 14,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.primaryBright,
+                                              borderRadius:
+                                                  BorderRadius.circular(2),
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          _searchQuery.isNotEmpty
-                                              ? 'Hasil Pencarian: ${orders.length} Antrean'
-                                              : _status != null
-                                                  ? 'Antrean ${_status!.label} (${orders.length})'
-                                                  : _expressOnly
-                                                      ? 'Antrean Layanan Kilat (${orders.length})'
-                                                      : 'Seluruh Antrean Aktif (${orders.length})',
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: -0.2,
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            child: Text(
+                                              _searchQuery.isNotEmpty
+                                                  ? 'Hasil Pencarian: ${orders.length} Antrean'
+                                                  : _status != null
+                                                      ? 'Antrean ${_status!.label} (${orders.length})'
+                                                      : _expressOnly
+                                                          ? 'Antrean Layanan Kilat (${orders.length})'
+                                                          : 'Seluruh Antrean Aktif (${orders.length})',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: -0.2,
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                     if (_status != null || _expressOnly)
                                       TextButton(
@@ -656,6 +664,7 @@ class _QueueScreenState extends State<QueueScreen> {
                           ),
                         ),
                     ],
+                  ),
                   ),
                 );
               },
@@ -762,12 +771,16 @@ class _BentoMetricTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          unit,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: accent,
+                        Flexible(
+                          child: Text(
+                            unit,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: accent,
+                            ),
                           ),
                         ),
                       ],

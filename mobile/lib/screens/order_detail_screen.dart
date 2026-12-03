@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../api/api_exception.dart';
 import '../models/order.dart';
@@ -8,6 +8,7 @@ import '../repositories/order_repository.dart';
 import '../repositories/repositories.dart';
 import '../theme/app_colors.dart';
 import '../utils/format.dart';
+import '../utils/responsive.dart';
 import '../widgets/invoice_section.dart';
 import '../widgets/order_badges.dart';
 import '../widgets/status_chip.dart';
@@ -334,8 +335,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             const SizedBox(height: 2),
                             Text(
                               next.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 16.5,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w800,
                                 color: next == OrderStatus.ready
                                     ? AppColors.teal
@@ -365,7 +368,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           style: FilledButton.styleFrom(
                             backgroundColor: Colors.transparent,
                             shadowColor: Colors.transparent,
-                            minimumSize: const Size(168, 50),
+                            minimumSize: const Size(140, 48),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -407,8 +410,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 )
               : null,
 
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          body: ResponsiveCenter(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
               // 1. Hero Status & Timeline Card with Colored Top Accent
               Container(
@@ -928,6 +932,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
               const SizedBox(height: 32),
             ],
+            ),
           ),
         );
       },
