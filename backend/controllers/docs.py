@@ -75,8 +75,9 @@ class ApiDocsController(http.Controller):
                     "   - Pipeline tahapan status dinamis sesuai jenis layanan (`Cuci Setrika`, `Cuci Lipat`, `Setrika Saja`, `Karpet`) dan metode pengantaran (`pickup` vs `delivery`).\n"
                     "   - Validasi ketat mencegah pelompatan status (HTTP 409 Conflict).\n"
                     "   - Pelanggan/portal dilarang mengubah status pesanan (HTTP 403 Forbidden).\n\n"
-                    "### Mekanisme Autentikasi\n"
-                    "Endpoint yang dilindungi memerlukan autentikasi sesi Odoo yang valid:\n"
+                    "### Mekanisme Autentikasi & Multi-Tenant (1 Toko = 1 Database)\n"
+                    "Endpoint yang dilindungi memerlukan autentikasi sesi Odoo yang valid serta header database tenant apabila server memiliki lebih dari 1 database toko:\n"
+                    "- Header Tenant DB: `X-Odoo-Database: <nama_db>` (contoh: `odoo_20_laundryin`)\n"
                     "- Header `Authorization: Bearer <session_id>`\n"
                     "- Header `X-Session-Id: <session_id>`\n"
                     "- Header `X-Api-Key: <api_key>`\n"
@@ -94,6 +95,36 @@ class ApiDocsController(http.Controller):
                 {"name": "Orders", "description": "Pengelolaan pesanan laundry (`laundry.order`), kecepatan pengerjaan, dan kalkulasi subtotal."},
             ],
             "paths": {
+                "/api/laundry/auth/tenants": {
+                    "get": {
+                        "tags": ["Authentication"],
+                        "summary": "Daftar Toko / Tenant Database",
+                        "operationId": "listTenants",
+                        "description": "Mengambil daftar database toko (tenant) yang tersedia pada server Odoo.",
+                        "security": [],
+                        "responses": {
+                            "200": {
+                                "description": "Daftar tenant berhasil diambil.",
+                                "content": {
+                                    "application/json": {
+                                        "example": {
+                                            "success": True,
+                                            "list_db_enabled": True,
+                                            "count": 2,
+                                            "data": {
+                                                "tenants": [
+                                                    {"db": "odoo_20_laundryin", "tenant": "odoo_20_laundryin", "label": "Laundryin"},
+                                                    {"db": "odoo_20_berkah", "tenant": "odoo_20_berkah", "label": "Berkah"}
+                                                ],
+                                                "current_db": "odoo_20_laundryin"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
                 "/api/laundry/auth/login": {
                     "post": {
                         "tags": ["Authentication"],
