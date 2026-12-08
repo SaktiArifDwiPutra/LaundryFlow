@@ -128,10 +128,24 @@ class ApiDocsController(http.Controller):
                 "/api/laundry/auth/login": {
                     "post": {
                         "tags": ["Authentication"],
-                        "summary": "Login Pengguna",
+                        "summary": "Login Pengguna (Multi-Tenant)",
                         "operationId": "loginUser",
-                        "description": "Autentikasi pengguna Odoo menggunakan kredensial dan mengembalikan `session_id`.",
+                        "description": (
+                            "Autentikasi pengguna Odoo ke database toko (`1 toko = 1 database`) dan mengembalikan `session_id` beserta metadata tenant.\n\n"
+                            "**Penting untuk Multi-Tenant:** Saat server memiliki lebih dari 1 database toko pada URL yang sama, "
+                            "sertakan header `X-Odoo-Database: <nama_db>` (contoh: `odoo_20_laundryin`) dan field `db` pada body JSON."
+                        ),
                         "security": [],
+                        "parameters": [
+                            {
+                                "name": "X-Odoo-Database",
+                                "in": "header",
+                                "required": False,
+                                "description": "Nama database toko / tenant tujuan (wajib diisi jika server memiliki >1 database, misal `odoo_20_laundryin`).",
+                                "schema": {"type": "string"},
+                                "example": "odoo_20_laundryin",
+                            }
+                        ],
                         "requestBody": {
                             "required": True,
                             "content": {
@@ -140,7 +154,7 @@ class ApiDocsController(http.Controller):
                                     "example": {
                                         "login": "admin",
                                         "password": "your_password_here",
-                                        "db": "odoo20"
+                                        "db": "odoo_20_laundryin"
                                     }
                                 }
                             }
@@ -158,7 +172,12 @@ class ApiDocsController(http.Controller):
                                                 "uid": 2,
                                                 "name": "Mitchell Admin",
                                                 "username": "admin",
-                                                "session_id": "a1b2c3d4e5f67890abcdef1234567890"
+                                                "session_id": "a1b2c3d4e5f67890abcdef1234567890",
+                                                "db": "odoo_20_laundryin",
+                                                "tenant": "odoo_20_laundryin",
+                                                "store_label": "Laundryin",
+                                                "company_id": 1,
+                                                "company_name": "LaundryIn"
                                             }
                                         }
                                     }
@@ -179,6 +198,44 @@ class ApiDocsController(http.Controller):
                                     "application/json": {
                                         "schema": {"$ref": "#/components/schemas/ErrorResponse"},
                                         "example": {"success": False, "message": "Autentikasi gagal. Username atau password salah."}
+                                    }
+                                }
+                            },
+                            "404": {
+                                "description": "Database toko / tenant tidak ditemukan di server.",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {"$ref": "#/components/schemas/ErrorResponse"},
+                                        "example": {"success": False, "message": "Toko / database 'odoo_20_xxx' tidak ditemukan"}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "/api/laundry/auth/logout": {
+                    "post": {
+                        "tags": ["Authentication"],
+                        "summary": "Logout Pengguna",
+                        "operationId": "logoutUser",
+                        "description": "Menghapus sesi aktif (`session_id`) pada database toko terkait.",
+                        "security": [{"BearerAuth": []}, {"SessionHeaderAuth": []}],
+                        "parameters": [
+                            {
+                                "name": "X-Odoo-Database",
+                                "in": "header",
+                                "required": False,
+                                "description": "Nama database toko / tenant aktif (contoh: `odoo_20_laundryin`).",
+                                "schema": {"type": "string"},
+                                "example": "odoo_20_laundryin",
+                            }
+                        ],
+                        "responses": {
+                            "200": {
+                                "description": "Logout berhasil.",
+                                "content": {
+                                    "application/json": {
+                                        "example": {"success": True, "message": "Logout berhasil"}
                                     }
                                 }
                             }
@@ -1845,6 +1902,12 @@ class ApiDocsController(http.Controller):
                         "name": "X-Api-Key",
                         "description": "Gunakan API Key pengguna Odoo pada header `X-Api-Key`.",
                     },
+                    "TenantDatabaseHeader": {
+                        "type": "apiKey",
+                        "in": "header",
+                        "name": "X-Odoo-Database",
+                        "description": "Nama database toko / tenant aktif pada mode multi-tenant (`1 toko = 1 DB`), misal `odoo_20_laundryin`. Sertakan di semua request API.",
+                    },
                 },
                 "schemas": {
                     "LoginRequest": {
@@ -1854,7 +1917,8 @@ class ApiDocsController(http.Controller):
                             "login": {"type": "string", "example": "admin"},
                             "username": {"type": "string", "example": "admin"},
                             "password": {"type": "string", "format": "password", "example": "password123"},
-                            "db": {"type": "string", "default": "odoo20", "example": "odoo20"}
+                            "db": {"type": "string", "description": "Nama database toko / tenant tujuan (misal `odoo_20_laundryin`).", "example": "odoo_20_laundryin"},
+                            "tenant": {"type": "string", "description": "Alias opsional dari `db`.", "example": "odoo_20_laundryin"}
                         }
                     },
                     "LoginResponse": {
@@ -1869,7 +1933,12 @@ class ApiDocsController(http.Controller):
                                     "uid": {"type": "integer", "example": 2},
                                     "name": {"type": "string", "example": "Mitchell Admin"},
                                     "username": {"type": "string", "example": "admin"},
-                                    "session_id": {"type": "string", "example": "a1b2c3d4e5f67890abcdef1234567890"}
+                                    "session_id": {"type": "string", "example": "a1b2c3d4e5f67890abcdef1234567890"},
+                                    "db": {"type": "string", "example": "odoo_20_laundryin"},
+                                    "tenant": {"type": "string", "example": "odoo_20_laundryin"},
+                                    "store_label": {"type": "string", "example": "Laundryin"},
+                                    "company_id": {"type": "integer", "example": 1},
+                                    "company_name": {"type": "string", "example": "LaundryIn"}
                                 }
                             }
                         }
