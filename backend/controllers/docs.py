@@ -25,13 +25,17 @@ class ApiDocsController(http.Controller):
             if proto == "https" or "atisicloud" in clean_url or clean_url.startswith("https://"):
                 if clean_url.startswith("http://"):
                     clean_url = "https://" + clean_url[7:]
-            if "localhost" not in clean_url and "127.0.0.1" not in clean_url:
-                servers.append({
-                    "url": clean_url,
-                    "description": "Production Server (HTTPS)" if clean_url.startswith("https") else "LaundryFlow Server",
-                })
+            is_local = "localhost" in clean_url or "127.0.0.1" in clean_url
+            servers.append({
+                "url": clean_url,
+                "description": (
+                    "Local Development Server (HTTP)"
+                    if is_local
+                    else ("Production Server (HTTPS)" if clean_url.startswith("https") else "LaundryFlow Server")
+                ),
+            })
         if not any("laundryin.atisicloud.com" in s["url"] for s in servers):
-            servers.insert(0, {
+            servers.append({
                 "url": "https://laundryin.atisicloud.com",
                 "description": "Production Cloud (HTTPS)",
             })
@@ -2162,7 +2166,7 @@ class ApiDocsController(http.Controller):
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "GET, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Session-Id, X-Api-Key",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Session-Id, X-Api-Key, X-Odoo-Database, X-Tenant-Db",
         }
         if request.httprequest.method == "OPTIONS":
             return Response(json.dumps({"status": "ok"}), status=200, headers=headers)
