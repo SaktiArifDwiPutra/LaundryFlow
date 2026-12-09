@@ -14,15 +14,30 @@ void main() {
   group('Mock Auth Repository Tests', () {
     final auth = MockAuthRepository();
 
+    test('lists mock workspace tenants', () async {
+      final result = await auth.fetchTenants();
+      expect(result.tenants.length, 1);
+      expect(result.tenants.first.db, 'mock_store_db');
+    });
+
     test('login with valid credentials succeeds', () async {
-      final user = await auth.login(login: 'staf', password: 'staf123');
+      final user = await auth.login(
+        db: 'mock_store_db',
+        login: 'staf',
+        password: 'staf123',
+      );
       expect(user.name, 'Staf Satu');
+      expect(user.tenantDb, 'mock_store_db');
       expect(user.sessionId.isNotEmpty, isTrue);
     });
 
     test('login with invalid credentials throws', () async {
       expect(
-        () => auth.login(login: 'wrong', password: 'wrong'),
+        () => auth.login(
+          db: 'mock_store_db',
+          login: 'wrong',
+          password: 'wrong',
+        ),
         throwsException,
       );
     });

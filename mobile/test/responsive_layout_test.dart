@@ -1,5 +1,8 @@
+import 'package:laundryflow/models/tenant_workspace.dart';
+import 'package:laundryflow/repositories/mock_auth_repository.dart';
 import 'package:laundryflow/screens/login_screen.dart';
 import 'package:laundryflow/screens/settings_screen.dart';
+import 'package:laundryflow/screens/workspace_selection_screen.dart';
 import 'package:laundryflow/theme/app_theme.dart';
 import 'package:laundryflow/utils/responsive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,13 +45,30 @@ void main() {
     );
   }
 
+  const sampleWorkspace = TenantWorkspace(
+    db: 'mock_store_db',
+    tenant: 'mock_store_db',
+    label: 'Mock Store',
+  );
+
   group('Responsive Layout Tests across Mobile Form Factors', () {
+    testWidgets('WorkspaceSelectionScreen renders cleanly on iPhone SE (320x568)',
+        (tester) async {
+      await pumpAtSize(
+        tester,
+        size: const Size(320, 568),
+        child: WorkspaceSelectionScreen(authRepo: MockAuthRepository()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkspaceSelectionScreen), findsOneWidget);
+    });
+
     testWidgets('LoginScreen renders cleanly on iPhone SE (320x568)',
         (tester) async {
       await pumpAtSize(
         tester,
         size: const Size(320, 568),
-        child: const LoginScreen(),
+        child: const LoginScreen(workspace: sampleWorkspace),
       );
       expect(find.byType(LoginScreen), findsOneWidget);
     });
@@ -58,7 +78,7 @@ void main() {
       await pumpAtSize(
         tester,
         size: const Size(375, 667),
-        child: const LoginScreen(),
+        child: const LoginScreen(workspace: sampleWorkspace),
       );
       expect(find.byType(LoginScreen), findsOneWidget);
     });
@@ -68,7 +88,7 @@ void main() {
       await pumpAtSize(
         tester,
         size: const Size(344, 882),
-        child: const LoginScreen(),
+        child: const LoginScreen(workspace: sampleWorkspace),
       );
       expect(find.byType(LoginScreen), findsOneWidget);
     });

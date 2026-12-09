@@ -22,14 +22,39 @@ class ApiClient {
   final void Function()? onUnauthorized;
 
   String? sessionId;
-  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) =>
-      _send('GET', path, query: query);
+  String? tenantDb;
+
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, String>? query,
+    bool includeAuth = true,
+    bool includeTenant = true,
+  }) =>
+      _send(
+        'GET',
+        path,
+        query: query,
+        includeAuth: includeAuth,
+        includeTenant: includeTenant,
+      );
 
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? body,
+    bool includeAuth = true,
+    bool includeTenant = true,
+    String? authTokenOverride,
+    String? tenantDbOverride,
   }) =>
-      _send('POST', path, body: body);
+      _send(
+        'POST',
+        path,
+        body: body,
+        includeAuth: includeAuth,
+        includeTenant: includeTenant,
+        authTokenOverride: authTokenOverride,
+        tenantDbOverride: tenantDbOverride,
+      );
 
   Future<Map<String, dynamic>> patch(
     String path, {
@@ -71,6 +96,10 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? body,
+    bool includeAuth = true,
+    bool includeTenant = true,
+    String? authTokenOverride,
+    String? tenantDbOverride,
   }) async {
     final uri = _uri(path, query);
     final request = http.Request(method, uri)
@@ -79,8 +108,16 @@ class ApiClient {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
     }
-    final session = sessionId;
-    if (session != null) {
+    final activeTenant = (tenantDbOverride ?? tenantDb)?.trim();
+    if (includeTenant && activeTenant != null && activeTenant.isNotEmpty) {
+      request.headers['X-Tenant-Db'] = activeTenant;
+      request.headers['X-Odoo-Database'] = activeTenant;
+    }
+    final explicitToken = authTokenOverride?.trim();
+    final session = (explicitToken != null && explicitToken.isNotEmpty)
+        ? explicitToken
+        : (includeAuth ? sessionId : null);
+    if (session != null && session.isNotEmpty) {
       request.headers['Authorization'] = 'Bearer $session';
       request.headers['X-Session-Id'] = session;
     }
@@ -117,7 +154,7 @@ class ApiClient {
       return json;
     }
 
-    if (response.statusCode == 401 && sessionId != null) {
+    if (response.statusCode == 401 && includeAuth && sessionId != null) {
       sessionId = null;
       onUnauthorized?.call();
       throw const ApiException(

@@ -1,13 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
+import '../models/auth_user.dart';
+import '../models/tenant_workspace.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/repositories.dart';
 import '../session.dart';
 import '../theme/app_colors.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    required this.workspace,
+    this.authRepo,
+    this.onSwitchWorkspace,
+    this.onLoginSuccess,
+  });
+
+  final TenantWorkspace workspace;
+  final AuthRepository? authRepo;
+  final Future<void> Function()? onSwitchWorkspace;
+  final Future<void> Function(AuthUser user)? onLoginSuccess;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -21,6 +34,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   String? _error;
 
+  AuthRepository get _repo => widget.authRepo ?? authRepository;
+
   @override
   void dispose() {
     _login.dispose();
@@ -29,23 +44,42 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (_loading) return;
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final user = await authRepository.login(
+      final user = await _repo.login(
+        db: widget.workspace.db,
         login: _login.text,
         password: _password.text,
       );
       if (!mounted) return;
-      await saveSession(user);
+      if (widget.onLoginSuccess != null) {
+        await widget.onLoginSuccess!(user);
+      } else {
+        await saveSession(
+          user,
+          workspace: widget.workspace,
+          client: apiClient,
+        );
+      }
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleSwitchWorkspace() async {
+    if (_loading) return;
+    if (widget.onSwitchWorkspace != null) {
+      await widget.onSwitchWorkspace!();
+    } else {
+      await switchWorkspace(authRepo: _repo, client: apiClient);
     }
   }
 
@@ -57,7 +91,6 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // Top Curved Commercial Hero Backdrop
           Container(
             height: 290,
             decoration: BoxDecoration(
@@ -71,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Center(
               child: SingleChildScrollView(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Form(
@@ -80,7 +113,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Brand Icon & Badge
                         Center(
                           child: Container(
                             width: 72,
@@ -101,8 +133,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 14),
-
-                        // Headings on Hero Gradient
                         const Text(
                           'LaundryFlow POS',
                           textAlign: TextAlign.center,
@@ -115,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 4),
                         const Text(
-                          'Terminal Kasir & Operasional Laundry Komersial',
+                          'Masuk ke Workspace Terpilih',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 13,
@@ -123,9 +153,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: Color(0xFFDBEAFE),
                           ),
                         ),
-                        const SizedBox(height: 26),
+                        const SizedBox(height: 22),
 
-                        // Elevated Commercial Login Card
                         Container(
                           decoration: BoxDecoration(
                             color:
@@ -149,43 +178,104 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(22),
+                            padding: const EdgeInsets.all(20),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 32,
-                                      height: 32,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primaryBright
-                                            .withValues(alpha: 0.14),
-                                        borderRadius: BorderRadius.circular(9),
-                                      ),
-                                      child: const Icon(
-                                        Icons.point_of_sale_rounded,
-                                        size: 18,
-                                        color: AppColors.primaryBright,
-                                      ),
+                                // Selected Workspace Summary + Switch Action
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? AppColors.darkSurfaceElevated
+                                        : AppColors.lightSurfaceElevated,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: AppColors.primaryBright
+                                          .withValues(alpha: 0.28),
                                     ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        'Autentikasi Kasir',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: textTheme.titleMedium?.copyWith(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 16,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 34,
+                                        height: 34,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primaryBright
+                                              .withValues(alpha: 0.14),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: const Icon(
+                                          Icons.storefront_rounded,
+                                          size: 18,
+                                          color: AppColors.primaryBright,
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              widget.workspace.displayName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: textTheme.titleSmall
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            Text(
+                                              widget.workspace.db,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: isDark
+                                                    ? AppColors
+                                                        .darkTextSecondary
+                                                    : AppColors
+                                                        .lightTextSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: _loading
+                                            ? null
+                                            : _handleSwitchWorkspace,
+                                        style: TextButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 6,
+                                          ),
+                                          minimumSize: Size.zero,
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        child: const Text(
+                                          'Ganti',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                                 const SizedBox(height: 18),
+
                                 TextFormField(
                                   controller: _login,
+                                  enabled: !_loading,
                                   autocorrect: false,
                                   textInputAction: TextInputAction.next,
                                   decoration: const InputDecoration(
@@ -202,6 +292,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 const SizedBox(height: 14),
                                 TextFormField(
                                   controller: _password,
+                                  enabled: !_loading,
                                   obscureText: _obscure,
                                   textInputAction: TextInputAction.done,
                                   onFieldSubmitted: (_) =>
@@ -259,7 +350,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 22),
+                                const SizedBox(height: 20),
                                 Container(
                                   height: 52,
                                   decoration: BoxDecoration(
@@ -274,6 +365,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     onPressed: _loading ? null : _submit,
                                     style: FilledButton.styleFrom(
                                       backgroundColor: Colors.transparent,
+                                      disabledBackgroundColor: Colors.transparent,
                                       shadowColor: Colors.transparent,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(14),
@@ -314,12 +406,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                   ),
                                 ),
+                                const SizedBox(height: 10),
+                                OutlinedButton.icon(
+                                  onPressed:
+                                      _loading ? null : _handleSwitchWorkspace,
+                                  icon: const Icon(
+                                    Icons.swap_horiz_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text(
+                                    'Ganti Workspace',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                         ),
 
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 22),
                         Center(
                           child: Container(
                             padding: const EdgeInsets.symmetric(

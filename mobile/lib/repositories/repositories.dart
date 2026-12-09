@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../api/api_client.dart';
 import '../config.dart';
 import '../session.dart';
@@ -16,8 +18,12 @@ import 'whatsapp_repository.dart';
 
 final ApiClient apiClient = ApiClient(
   baseUrl: baseUrl,
-  onUnauthorized: () => clearSession(),
+  onUnauthorized: _handleUnauthorized,
 );
+
+void _handleUnauthorized() {
+  unawaited(clearAuthSession(client: apiClient));
+}
 
 final AuthRepository authRepository = OdooAuthRepository(apiClient);
 final CustomerRepository customerRepository =

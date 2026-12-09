@@ -6,16 +6,29 @@ import '../session.dart';
 import '../theme/app_colors.dart';
 import '../theme/theme_controller.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _logout(BuildContext context) async {
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _loggingOut = false;
+
+  Future<void> _logout(BuildContext context, {bool changeWorkspace = false}) async {
+    if (_loggingOut) return;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Konfirmasi Keluar'),
-        content: const Text(
-          'Apakah Anda yakin ingin keluar dari sesi kasir LaundryFlow?',
+        title: Text(
+          changeWorkspace ? 'Ganti Workspace' : 'Konfirmasi Keluar',
+        ),
+        content: Text(
+          changeWorkspace
+              ? 'Sesi kasir pada workspace saat ini akan ditutup sebelum memilih workspace lain. Lanjutkan?'
+              : 'Apakah Anda yakin ingin keluar dari sesi kasir LaundryFlow?',
         ),
         actions: [
           TextButton(
@@ -28,21 +41,28 @@ class SettingsScreen extends StatelessWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Ya, Keluar'),
+            child: Text(changeWorkspace ? 'Ya, Ganti' : 'Ya, Keluar'),
           ),
         ],
       ),
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
+    setState(() => _loggingOut = true);
     try {
-      await authRepository.logout();
+      if (changeWorkspace) {
+        await switchWorkspace(authRepo: authRepository, client: apiClient);
+      } else {
+        await logoutSession(authRepo: authRepository, client: apiClient);
+      }
+      if (mounted) {
+        Navigator.of(this.context).popUntil((route) => route.isFirst);
+      }
     } finally {
-      await clearSession();
-    }
-    if (context.mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      if (mounted) {
+        setState(() => _loggingOut = false);
+      }
     }
   }
 
@@ -52,6 +72,10 @@ class SettingsScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final topPadding = MediaQuery.of(context).padding.top;
     final user = currentUser.value;
+    final activeTenant = selectedTenant.value;
+    final activeDbLabel = activeTenant != null
+        ? '${activeTenant.displayName} (${activeTenant.db})'
+        : (user?.tenantDb.isNotEmpty == true ? user!.tenantDb : 'Belum dipilih');
 
     return Scaffold(
       body: Column(
@@ -328,7 +352,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
                         subtitle: Text(
-                          '$baseUrl ($dbName)',
+                          '$baseUrl • $activeDbLabel',
                           style: textTheme.bodySmall,
                         ),
                         trailing: Container(
@@ -413,7 +437,35 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 28),
 
-                // Sign Out Button
+                // Sign Out & Switch Workspace Buttons
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryBright,
+                    side: const BorderSide(
+                      color: AppColors.primaryBright,
+                      width: 1.5,
+                    ),
+                    minimumSize: const Size.fromHeight(50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: _loggingOut
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.swap_horiz_rounded, size: 20),
+                  label: Text(
+                    _loggingOut ? 'Memproses...' : 'Ganti Workspace',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  onPressed: _loggingOut
+                      ? null
+                      : () => _logout(context, changeWorkspace: true),
+                ),
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.danger,
@@ -423,12 +475,18 @@ class SettingsScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.logout_rounded, size: 20),
-                  label: const Text(
-                    'Keluar dari Sesi Kasir',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  icon: _loggingOut
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.logout_rounded, size: 20),
+                  label: Text(
+                    _loggingOut ? 'Menutup Sesi...' : 'Keluar dari Sesi Kasir',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  onPressed: () => _logout(context),
+                  onPressed: _loggingOut ? null : () => _logout(context),
                 ),
               ],
             ),
