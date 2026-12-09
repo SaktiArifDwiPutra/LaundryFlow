@@ -38,6 +38,29 @@ try:
 except Exception:
     pass
 
+# Patch Odoo 20 core bug where visiting /web/database/manager with an active logged-in session
+# due for soft rotation crashes with TypeError ('NoneType' object is not subscriptable)
+# because database management endpoints close env.cr before post_dispatch save_session runs.
+try:
+    from odoo.http import session as odoo_http_session
+
+    _db_mgmt_paths = (
+        '/web/database/manager',
+        '/web/database/selector',
+        '/web/database/create',
+        '/web/database/duplicate',
+        '/web/database/drop',
+        '/web/database/backup',
+        '/web/database/restore',
+        '/web/database/change_password',
+    )
+    _existing_excluded = tuple(getattr(odoo_http_session, 'SESSION_ROTATION_EXCLUDED_PATHS', ()))
+    odoo_http_session.SESSION_ROTATION_EXCLUDED_PATHS = tuple(
+        dict.fromkeys(_existing_excluded + _db_mgmt_paths)
+    )
+except Exception:
+    pass
+
 from . import utils
 from . import models
 from . import controllers
