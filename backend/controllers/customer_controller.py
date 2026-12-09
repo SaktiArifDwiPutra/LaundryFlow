@@ -149,6 +149,9 @@ class CustomerApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.'
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Hak Akses (Authorization)
             try:
@@ -265,6 +268,9 @@ class CustomerApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.'
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Hak Akses (Authorization)
             try:
@@ -436,6 +442,9 @@ class CustomerApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.'
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Hak Akses (Authorization)
             try:

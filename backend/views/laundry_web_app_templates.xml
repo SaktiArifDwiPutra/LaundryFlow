@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="laundry_web_app_page" name="LaundryFlow Web App">
+        <t t-out="doctype"/>
+        <html lang="id">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+                <title>LaundryFlow Web</title>
+                <t t-call-assets="laundryflow_backend.laundry_web_assets" t-js="false"/>
+                <t t-call-assets="laundryflow_backend.laundry_web_assets" t-css="false"/>
+            </head>
+            <body class="lf-body">
+                <div id="laundryflow-root" t-att-data-boot="boot_json"/>
+            </body>
+        </html>
+    </template>
+</odoo>

@@ -16,4 +16,5 @@ from . import test_laundry_promotion
 from . import test_laundry_income_report
 from . import test_order_journal_items
 from . import test_multi_tenant_auth
+from . import test_web_app_auth
 

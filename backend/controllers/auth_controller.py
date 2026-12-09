@@ -74,6 +74,44 @@ class AuthController(BaseApiController):
             return available[0]
         return None
 
+    def _safe_csrf_token(self, req=None):
+        """Return Odoo's session-bound CSRF token as str when available."""
+        req = req if req is not None else request
+        fn = getattr(req, 'csrf_token', None)
+        if callable(fn):
+            try:
+                tok = fn()
+                if isinstance(tok, str) and tok:
+                    return tok
+            except Exception:
+                pass
+        return None
+
+    def _serialize_user_roles(self, user):
+        """Return safe role flags and role list without exposing internal secrets."""
+        is_portal = bool(user.has_group('base.group_portal'))
+        is_internal = bool(user.has_group('base.group_user')) and not is_portal
+        is_admin = bool(user.has_group('base.group_system'))
+        roles = []
+        if is_internal:
+            roles.append('staff')
+        if is_admin:
+            roles.append('admin')
+        if is_portal:
+            roles.append('portal')
+        for grp_xmlid, role_name in (
+            ('account.group_account_invoice', 'account_invoice'),
+            ('account.group_account_readonly', 'account_readonly'),
+            ('stock.group_stock_manager', 'stock_manager'),
+            ('sales_team.group_sale_manager', 'sale_manager'),
+        ):
+            try:
+                if user.has_group(grp_xmlid):
+                    roles.append(role_name)
+            except Exception:
+                pass
+        return is_internal, is_portal, is_admin, roles
+
     @http.route(
         ['/api/tenants', '/api/auth/tenants', '/api/laundry/auth/tenants'],
         type='http',
@@ -197,6 +235,22 @@ class AuthController(BaseApiController):
 
                 user = target_env['res.users'].sudo().browse(uid)
                 company = user.company_id
+                is_internal, is_portal, is_admin, roles = self._serialize_user_roles(user)
+
+                prev_env = getattr(request, 'env', None)
+                if prev_env is None:
+                    try:
+                        request.env = target_env
+                    except Exception:
+                        pass
+                try:
+                    csrf_token = self._safe_csrf_token(request)
+                finally:
+                    if prev_env is None:
+                        try:
+                            request.env = None
+                        except Exception:
+                            pass
 
                 return self._json_response({
                     'success': True,
@@ -211,6 +265,11 @@ class AuthController(BaseApiController):
                         'store_label': _format_tenant_label(target_db),
                         'company_id': company.id if company else False,
                         'company_name': company.name if company else _format_tenant_label(target_db),
+                        'is_internal': is_internal,
+                        'is_portal': is_portal,
+                        'is_admin': is_admin,
+                        'roles': roles,
+                        'csrf_token': csrf_token,
                     }
                 })
         except Exception as e:
@@ -221,9 +280,57 @@ class AuthController(BaseApiController):
             }, status=401)
 
     @http.route(
+        ['/api/laundry/auth/me', '/api/auth/me'],
+        type='http',
+        auth='public',
+        methods=['GET', 'OPTIONS'],
+        csrf=False,
+    )
+    def get_current_user(self, **kwargs):
+        """Restore active browser/API session and return authenticated staff profile."""
+        if request.httprequest.method == 'OPTIONS':
+            return self._json_response({'status': 'ok'})
+
+        user = self._get_authenticated_user(request)
+        if not user:
+            return self._json_response({
+                'success': False,
+                'message': 'Autentikasi diperlukan atau sesi telah berakhir.',
+            }, status=401)
+
+        is_internal, is_portal, is_admin, roles = self._serialize_user_roles(user)
+        if not is_internal or is_portal:
+            return self._json_response({
+                'success': False,
+                'message': 'Akses ditolak: Aplikasi web ini khusus untuk staf internal LaundryFlow.',
+            }, status=403)
+
+        active_db = self._get_active_db(request) or ''
+        company = user.company_id
+        csrf_token = self._safe_csrf_token(request)
+
+        return self._json_response({
+            'success': True,
+            'data': {
+                'uid': user.id,
+                'name': user.name,
+                'username': user.login,
+                'db': active_db,
+                'tenant': active_db,
+                'store_label': _format_tenant_label(active_db) if active_db else '',
+                'company_id': company.id if company else False,
+                'company_name': company.name if company else (_format_tenant_label(active_db) if active_db else ''),
+                'is_internal': is_internal,
+                'is_admin': is_admin,
+                'roles': roles,
+                'csrf_token': csrf_token,
+            },
+        })
+
+    @http.route(
         ['/api/laundry/auth/logout', '/api/auth/logout'],
         type='http',
-        auth='none',
+        auth='public',
         methods=['POST', 'OPTIONS'],
         csrf=False,
     )
@@ -232,13 +339,18 @@ class AuthController(BaseApiController):
         if request.httprequest.method == 'OPTIONS':
             return self._json_response({'status': 'ok'})
 
-        headers = getattr(request.httprequest, 'headers', {}) or {}
-        auth_header = headers.get('Authorization') or ''
-        token = None
-        if auth_header.startswith('Bearer ') or auth_header.startswith('Token '):
-            token = auth_header.split(' ', 1)[1].strip()
-        if not token:
-            token = headers.get('X-Session-Id') or request.params.get('session_id')
+        # Resolve verified auth_source so dummy ?session_id= cannot skip CSRF.
+        _user, auth_source = self._authenticate_request(request, session_store_fn=session_store)
+        try:
+            request._laundryflow_auth_source = auth_source
+        except Exception:
+            pass
+
+        csrf_error = self._validate_browser_csrf(request, check_raw_session=True)
+        if csrf_error is not None:
+            return csrf_error
+
+        token = self._extract_auth_token(request) if auth_source == 'token' else None
 
         try:
             store = session_store()
@@ -246,7 +358,7 @@ class AuthController(BaseApiController):
                 sess = store.get(token)
                 if sess:
                     store.delete(sess)
-            if getattr(request, 'session', None) and getattr(request.session, 'uid', None):
+            if auth_source != 'token' and getattr(request, 'session', None) and getattr(request.session, 'uid', None):
                 logout(request.session, keep_db=False)
                 store.delete(request.session)
         except Exception as exc:

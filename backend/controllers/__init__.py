@@ -5,4 +5,5 @@ from . import product_controller
 from . import order_controller
 from . import inventory_controller
 from . import docs
+from . import web_app_controller
 from . import main

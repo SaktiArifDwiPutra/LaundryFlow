@@ -177,6 +177,9 @@ class ProductApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.'
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Hak Akses (Authorization)
             try:
@@ -330,6 +333,9 @@ class ProductApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.'
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Hak Akses (Authorization)
             try:
@@ -400,6 +406,9 @@ class ProductApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.'
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Hak Akses (Authorization - hanya Admin / Manajer yang berwenang mengubah harga produk)
             is_admin_or_manager = (

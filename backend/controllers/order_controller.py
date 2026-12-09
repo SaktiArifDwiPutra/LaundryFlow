@@ -243,6 +243,9 @@ class OrderApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.',
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             try:
                 raw_data = request.httprequest.data
@@ -679,6 +682,9 @@ class OrderApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.',
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Otorisasi (hanya admin / operator internal, portal/customer dilarang)
             if user.has_group('base.group_portal') or not user.has_group('base.group_user'):
@@ -805,6 +811,9 @@ class OrderApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.',
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Otorisasi (Internal users / Staf Kasir / Admin)
             if user.has_group('base.group_portal') or not user.has_group('base.group_user'):
@@ -958,6 +967,9 @@ class OrderApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.',
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Otorisasi (hanya admin / operator internal, portal/customer dilarang mengirim WA)
             if user.has_group('base.group_portal') or not user.has_group('base.group_user'):
@@ -1427,6 +1439,9 @@ class OrderApiController(BaseApiController):
                     'success': False,
                     'message': 'Autentikasi diperlukan. Akses tidak diizinkan.',
                 }, status=401)
+            csrf_error = self._validate_browser_csrf(request)
+            if csrf_error is not None:
+                return csrf_error
 
             # 2. Otorisasi (Hanya staf internal / kasir yang boleh mencatat pembayaran)
             if user.has_group('base.group_portal') or not user.has_group('base.group_user'):
